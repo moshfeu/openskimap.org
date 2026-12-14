@@ -18,6 +18,7 @@ import StateReducer from "./components/StateReducer";
 import { Themed } from "./components/Themed";
 import { TrackDrawingControls } from "./components/TrackDrawingControls";
 import { TrackDrawingManager } from "./components/TrackDrawingManager";
+import { TrackSlopePanel } from "./components/TrackSlopePanel";
 import { setUnitSystem } from "./components/UnitSystemManager";
 import { getURLState, updateURL } from "./components/URLHistory";
 import { updatePageMetadata } from "./components/utils/PageMetadata";
@@ -49,12 +50,28 @@ function initialize() {
   const trackDrawingRoot = ReactDOM.createRoot(
     document.getElementById("track-drawing-controls")!,
   );
+  const trackSlopeRoot = ReactDOM.createRoot(
+    document.getElementById("track-slope-panel")!,
+  );
   const gpxDropZoneRoot = ReactDOM.createRoot(
     document.getElementById("gpx-drop-zone")!,
   );
 
   // Track drawing manager - declared early so it's available in update function closure
   let trackDrawingManager: TrackDrawingManager | null = null;
+  // Lets the slope panel color the route that is being planned
+  const drawingSlopeMap = {
+    elevationsAlong: (points: { lng: number; lat: number }[]) =>
+      map.elevationsAlong(points),
+    setTrackSlopeSegments: (
+      _trackId: string,
+      data: GeoJSON.FeatureCollection | null,
+    ) => trackDrawingManager?.setSlopeSegments(data),
+  };
+  // Whether drawn points snap to runs and lifts, mirrored from the state
+  let drawingSnapEnabled = true;
+  // Only the newest route request may publish its result
+  let drawingRouteRequest = 0;
   // Map reference - will be set after map is created
   let mapInstance: Map | null = null;
   // Track drag state for GPX drop zone
@@ -412,6 +429,10 @@ function initialize() {
           trackDrawingManager = new TrackDrawingManager(
             mapInstance.getMaplibreMap(),
             store,
+            {
+              isSnapping: () => drawingSnapEnabled,
+              snap: (point) => map.snapToNetwork(point),
+            },
           );
         }
         trackDrawingManager.startDrawing();
@@ -423,18 +444,102 @@ function initialize() {
       }
     }
 
+    drawingSnapEnabled = state.drawingSnap;
+
     // Update drawing manager when coordinates change (e.g., from Undo button)
     if (changes.drawingTrackCoordinates !== undefined && trackDrawingManager) {
       trackDrawingManager.updateCoordinates(state.drawingTrackCoordinates);
     }
 
+    // Plan the route through the waypoints along runs and lifts
+    if (
+      state.isDrawingTrack &&
+      (changes.drawingTrackCoordinates !== undefined ||
+        changes.drawingSnap !== undefined)
+    ) {
+      const request = ++drawingRouteRequest;
+      const waypoints = state.drawingTrackCoordinates;
+      if (waypoints.length < 2) {
+        store.setDrawingRoute(null);
+      } else {
+        map
+          .planRoute(waypoints, state.drawingSnap)
+          .then((route) => {
+            if (request === drawingRouteRequest) store.setDrawingRoute(route);
+          })
+          .catch((error) => console.error("Failed to plan route", error));
+      }
+    }
+
+    if (changes.drawingRoute !== undefined && trackDrawingManager) {
+      trackDrawingManager.setRoute(state.drawingRoute);
+    }
+
+    if (
+      changes.slopeTrackId !== undefined ||
+      changes.tracks !== undefined ||
+      changes.unitSystem !== undefined ||
+      changes.isDrawingTrack !== undefined ||
+      changes.drawingTrackCoordinates !== undefined ||
+      changes.drawingRoute !== undefined
+    ) {
+      const plannedRoute =
+        state.isDrawingTrack &&
+        state.drawingRoute !== null &&
+        state.drawingTrackCoordinates.length >= 2 &&
+        state.drawingRoute.waypointIndexes.length ===
+          state.drawingTrackCoordinates.length
+          ? state.drawingRoute
+          : null;
+      trackSlopeRoot.render(
+        <Themed>
+          {plannedRoute ? (
+            <TrackSlopePanel
+              track={{
+                id: "drawing-route",
+                name: "Planned route",
+                coordinates: plannedRoute.coordinates,
+                kinds: plannedRoute.kinds,
+                color: "#4CAF50",
+                lengthKm: 0,
+              }}
+              map={drawingSlopeMap}
+              unitSystem={state.unitSystem}
+              waypointIndexes={plannedRoute.waypointIndexes}
+            />
+          ) : (
+            <TrackSlopePanel
+              track={
+                state.isDrawingTrack
+                  ? null
+                  : (state.tracks.find(
+                      (track) => track.id === state.slopeTrackId,
+                    ) ?? null)
+              }
+              map={map}
+              unitSystem={state.unitSystem}
+              onClose={() => store.showTrackSlope(null)}
+            />
+          )}
+        </Themed>,
+      );
+    }
+
     // Update track drawing controls UI
     if (
       changes.isDrawingTrack !== undefined ||
-      changes.drawingTrackCoordinates !== undefined
+      changes.drawingTrackCoordinates !== undefined ||
+      changes.drawingSnap !== undefined ||
+      changes.drawingRoute !== undefined
     ) {
+      const currentRoute =
+        state.drawingRoute !== null &&
+        state.drawingRoute.waypointIndexes.length ===
+          state.drawingTrackCoordinates.length
+          ? state.drawingRoute
+          : null;
       const trackLength = calculateDrawingTrackLength(
-        state.drawingTrackCoordinates,
+        currentRoute?.coordinates ?? state.drawingTrackCoordinates,
       );
       trackDrawingRoot.render(
         <Themed>
@@ -443,6 +548,8 @@ function initialize() {
             isDrawing={state.isDrawingTrack}
             pointCount={state.drawingTrackCoordinates.length}
             trackLength={trackLength}
+            snap={state.drawingSnap}
+            straightLegCount={currentRoute?.straightLegs.length ?? 0}
           />
         </Themed>,
       );

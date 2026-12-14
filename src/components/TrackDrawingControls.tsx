@@ -3,7 +3,15 @@ import {
   Close as CloseIcon,
   Undo as UndoIcon,
 } from "@mui/icons-material";
-import { Box, Button, Paper, TextField, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  FormControlLabel,
+  Paper,
+  Switch,
+  TextField,
+  Typography,
+} from "@mui/material";
 import * as React from "react";
 import EventBus from "./EventBus";
 
@@ -12,6 +20,9 @@ export interface TrackDrawingControlsProps {
   isDrawing: boolean;
   pointCount: number;
   trackLength: number;
+  snap: boolean;
+  // Number of legs that could not follow runs or lifts
+  straightLegCount: number;
 }
 
 export const TrackDrawingControls: React.FunctionComponent<
@@ -47,7 +58,7 @@ export const TrackDrawingControls: React.FunctionComponent<
         position: "absolute",
         top: 70,
         left: 12,
-        zIndex: 1000,
+        zIndex: 1100,
         p: 2,
         minWidth: 300,
         maxWidth: 400,
@@ -57,9 +68,29 @@ export const TrackDrawingControls: React.FunctionComponent<
         Drawing Track
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Tap or click on the map to add points. Right-click or use Undo to remove
-        the last point.
+        {props.snap
+          ? "Click a run or lift to add points. The route follows runs and lifts between points. Drag a point to move it. Right-click or use Undo to remove the last point."
+          : "Click on the map to add points, joined by straight lines. Drag a point to move it. Right-click or use Undo to remove the last point."}
       </Typography>
+
+      <FormControlLabel
+        sx={{ mb: 1 }}
+        control={
+          <Switch
+            size="small"
+            checked={props.snap}
+            onChange={(e) => props.eventBus.setDrawingSnap(e.target.checked)}
+          />
+        }
+        label="Follow runs and lifts"
+      />
+      {props.snap && props.straightLegCount > 0 && (
+        <Typography variant="caption" color="warning.main" sx={{ mb: 1 }}>
+          {props.straightLegCount === 1
+            ? "One part has no route along runs or lifts and is drawn as a straight line."
+            : `${props.straightLegCount} parts have no route along runs or lifts and are drawn as straight lines.`}
+        </Typography>
+      )}
 
       <TextField
         label="Track Name"

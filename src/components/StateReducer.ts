@@ -1,6 +1,7 @@
 import { SkiAreaActivity } from "openskidata-format";
 import { MapMarker } from "../MapMarker";
 import { MapStyle, MapStyleOverlay } from "../MapStyle";
+import { PlannedRoute } from "../utils/SkiRouter";
 import { Track } from "../utils/TrackParser";
 import EventBus from "./EventBus";
 import { loadGeoJSON } from "./GeoJSONLoader";
@@ -269,13 +270,27 @@ export default class StateReducer implements EventBus {
     const newTracks = this._state.tracks.filter(
       (track) => track.id !== trackId,
     );
-    this.update({ tracks: newTracks });
+    this.update({
+      tracks: newTracks,
+      slopeTrackId:
+        this._state.slopeTrackId === trackId ? null : this._state.slopeTrackId,
+    });
+  };
+
+  showTrackSlope = (trackId: string | null) => {
+    this.update({
+      slopeTrackId: trackId,
+      // Make room for the panel when opened from the layers modal
+      layersOpen: trackId === null ? this._state.layersOpen : false,
+    });
   };
 
   startDrawingTrack = () => {
     this.update({
       isDrawingTrack: true,
+      slopeTrackId: null,
       drawingTrackCoordinates: [],
+      drawingRoute: null,
       layersOpen: false, // Close layers modal when starting to draw
     });
   };
@@ -292,22 +307,48 @@ export default class StateReducer implements EventBus {
     }
   };
 
+  moveDrawingTrackPoint = (index: number, coordinate: [number, number]) => {
+    const waypoints = this._state.drawingTrackCoordinates;
+    if (index < 0 || index >= waypoints.length) return;
+    this.update({
+      drawingTrackCoordinates: waypoints.map((w, i) =>
+        i === index ? coordinate : w,
+      ),
+    });
+  };
+
+  setDrawingSnap = (snap: boolean) => {
+    this.update({ drawingSnap: snap });
+  };
+
+  setDrawingRoute = (route: PlannedRoute | null) => {
+    this.update({ drawingRoute: route });
+  };
+
   finishDrawingTrack = (name: string) => {
-    if (this._state.drawingTrackCoordinates.length >= 2) {
+    const waypoints = this._state.drawingTrackCoordinates;
+    if (waypoints.length >= 2) {
+      // The route may lag behind the waypoints while it is being computed
+      const route = this._state.drawingRoute;
+      const routeIsCurrent =
+        route !== null && route.waypointIndexes.length === waypoints.length;
       const track = this.createTrackFromCoordinates(
         name,
-        this._state.drawingTrackCoordinates,
+        routeIsCurrent ? route.coordinates : waypoints,
+        routeIsCurrent ? route.kinds : undefined,
       );
       const newTracks = [...this._state.tracks, track];
       this.update({
         tracks: newTracks,
         isDrawingTrack: false,
         drawingTrackCoordinates: [],
+        drawingRoute: null,
       });
     } else {
       this.update({
         isDrawingTrack: false,
         drawingTrackCoordinates: [],
+        drawingRoute: null,
       });
     }
   };
@@ -316,17 +357,19 @@ export default class StateReducer implements EventBus {
     this.update({
       isDrawingTrack: false,
       drawingTrackCoordinates: [],
+      drawingRoute: null,
     });
   };
 
   private createTrackFromCoordinates(
     name: string,
     coordinates: [number, number][],
+    kinds?: Track["kinds"],
   ): Track {
     const id = `track_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     const color = "#4CAF50"; // Green for hand-drawn tracks
     const lengthKm = this.calculateTrackLength(coordinates);
-    return { id, name, coordinates, color, lengthKm };
+    return { id, name, coordinates, color, lengthKm, kinds };
   }
 
   private calculateTrackLength(coordinates: [number, number][]): number {

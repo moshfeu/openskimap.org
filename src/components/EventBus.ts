@@ -1,6 +1,7 @@
 import { SkiAreaActivity } from "openskidata-format";
 import { MapMarker } from "../MapMarker";
 import { MapStyle, MapStyleOverlay } from "../MapStyle";
+import { PlannedRoute } from "../utils/SkiRouter";
 import { Track } from "../utils/TrackParser";
 import { PanConfig } from "./SelectedObject";
 import { UnitSystem } from "./utils/UnitHelpers";
@@ -33,9 +34,13 @@ export default interface EventBus {
   addMarker(marker: MapMarker): void;
   addTrack(track: Track): void;
   removeTrack(trackId: string): void;
+  showTrackSlope(trackId: string | null): void;
   startDrawingTrack(): void;
   addDrawingTrackPoint(coordinate: [number, number]): void;
   removeLastDrawingTrackPoint(): void;
+  moveDrawingTrackPoint(index: number, coordinate: [number, number]): void;
+  setDrawingSnap(snap: boolean): void;
+  setDrawingRoute(route: PlannedRoute | null): void;
   finishDrawingTrack(name: string): void;
   cancelDrawingTrack(): void;
   showInfo(id: string, pan?: PanConfig): void;

@@ -14,6 +14,7 @@ import {
   CameraPosition,
   CameraPositionManager,
 } from "../utils/CameraPositionManager";
+import { NetworkLine, PlannedRoute, SkiNetwork } from "../utils/SkiRouter";
 import { Track } from "../utils/TrackParser";
 import { computeCameraPositionFromHint } from "./CameraPosition";
 import { EsriAttribution } from "./EsriAttribution";
@@ -36,6 +37,9 @@ import {
 } from "./UnitSystemManager";
 import { UnitSystem } from "./utils/UnitHelpers";
 
+const trackSlopeSourceId = (trackId: string) => `track-slope-${trackId}`;
+const trackSlopeLayerId = (trackId: string) => `track-slope-line-${trackId}`;
+
 export class Map {
   private map: maplibregl.Map;
 
@@ -44,6 +48,13 @@ export class Map {
   private searchBarControl: SearchBarControl;
   private markers: maplibregl.Marker[];
   private tracks: Track[] = [];
+  private trackSlopeSegments: {
+    trackId: string;
+    data: GeoJSON.FeatureCollection;
+  } | null = null;
+  private drawingMode = false;
+  private networkCache: { signature: string; network: SkiNetwork } | null =
+    null;
   private loaded = false;
   private layersOpen = false;
   private mapScaleControl: maplibregl.ScaleControl;
@@ -170,6 +181,28 @@ export class Map {
           e.preventDefault();
           this.eventBus.openLegal();
         });
+      }
+    });
+
+    // Clicking a saved track opens its slope profile
+    this.map.on("click", (e) => {
+      if (this.drawingMode) return;
+      const layers = this.tracks
+        .map((track) => `track-line-${track.id}`)
+        .filter((id) => this.map.getLayer(id));
+      if (layers.length === 0) return;
+      // Pad the click so thin lines are easy to hit, especially on touch
+      const pad = 6;
+      const features = this.map.queryRenderedFeatures(
+        [
+          [e.point.x - pad, e.point.y - pad],
+          [e.point.x + pad, e.point.y + pad],
+        ],
+        { layers },
+      );
+      const hit = features[0]?.layer.id.replace("track-line-", "");
+      if (hit) {
+        this.eventBus.showTrackSlope(hit);
       }
     });
 
@@ -705,6 +738,38 @@ export class Map {
           });
         });
 
+        // Slope-colored runs of the track the user is inspecting, drawn on top
+        const slope = this.trackSlopeSegments;
+        if (slope && this.tracks.some((track) => track.id === slope.trackId)) {
+          baseStyle.sources[trackSlopeSourceId(slope.trackId)] = {
+            type: "geojson",
+            data: slope.data,
+          };
+          const topTrackLayerIndex = baseStyle.layers.findIndex(
+            (layer) => layer.id === `track-line-${slope.trackId}`,
+          );
+          baseStyle.layers.splice(
+            topTrackLayerIndex >= 0
+              ? topTrackLayerIndex + 1
+              : baseStyle.layers.length,
+            0,
+            {
+              id: trackSlopeLayerId(slope.trackId),
+              type: "line",
+              source: trackSlopeSourceId(slope.trackId),
+              paint: {
+                "line-color": ["get", "color"],
+                "line-width": 4,
+                "line-opacity": 1,
+              },
+              layout: {
+                "line-join": "round",
+                "line-cap": "butt",
+              },
+            },
+          );
+        }
+
         return baseStyle;
       },
     });
@@ -845,6 +910,191 @@ export class Map {
     });
   };
 
+  // Colors the track by slope class. Pass null to go back to the plain color.
+  setTrackSlopeSegments = (
+    trackId: string,
+    data: GeoJSON.FeatureCollection | null,
+  ) => {
+    if (data === null) {
+      if (this.trackSlopeSegments?.trackId !== trackId) return;
+      this.trackSlopeSegments = null;
+    } else {
+      this.trackSlopeSegments = { trackId, data };
+    }
+    this.waitForMapLoaded(() => {
+      const source = this.map.getSource(trackSlopeSourceId(trackId));
+      if (data !== null && source && "setData" in source) {
+        (source as maplibregl.GeoJSONSource).setData(data);
+      } else if (this.currentStyle !== null) {
+        this.setStyle(this.currentStyle);
+      }
+    });
+  };
+
+  private collectNetworkLines(): NetworkLine[] {
+    const lines: NetworkLine[] = [];
+    const add = (kind: "run" | "lift", feature: maplibregl.GeoJSONFeature) => {
+      const geometry = feature.geometry;
+      const parts =
+        geometry.type === "LineString"
+          ? [geometry.coordinates]
+          : geometry.type === "MultiLineString"
+            ? geometry.coordinates
+            : [];
+      for (const part of parts) {
+        lines.push({
+          kind,
+          id: feature.properties?.id,
+          oneway: feature.properties?.oneway === true,
+          coordinates: part.map((c) => [c[0], c[1]] as [number, number]),
+        });
+      }
+    };
+    for (const feature of this.map.querySourceFeatures("openskimap", {
+      sourceLayer: "runs",
+    })) {
+      // Only downhill runs are routable
+      if (feature.properties && "downhill" in feature.properties) {
+        add("run", feature);
+      }
+    }
+    for (const feature of this.map.querySourceFeatures("openskimap", {
+      sourceLayer: "lifts",
+    })) {
+      const status = feature.properties?.status;
+      if (status === undefined || status === "operating") {
+        add("lift", feature);
+      }
+    }
+    return lines;
+  }
+
+  // The graph of runs and lifts in the loaded map tiles.
+  private getNetwork = async (): Promise<SkiNetwork | null> => {
+    const lines = this.collectNetworkLines();
+    if (lines.length === 0) return null;
+    const signature = `${lines.length}/${lines.reduce((sum, l) => sum + l.coordinates.length, 0)}`;
+    if (this.networkCache?.signature === signature) {
+      return this.networkCache.network;
+    }
+    const network = await SkiNetwork.build(lines, (points) =>
+      this.elevationsAlong(points.map(([lng, lat]) => ({ lng, lat }))),
+    );
+    this.networkCache = { signature, network };
+    return network;
+  };
+
+  private metersPerPixel(lat: number): number {
+    return (
+      (78271.517 * Math.cos((lat * Math.PI) / 180)) / 2 ** this.map.getZoom()
+    );
+  }
+
+  // Moves a clicked point onto the nearest run or lift. Returns null if none
+  // is close enough (a few finger-widths on screen).
+  snapToNetwork = async (
+    point: [number, number],
+  ): Promise<[number, number] | null> => {
+    const network = await this.getNetwork();
+    if (!network) return null;
+    const radius = Math.max(10, this.metersPerPixel(point[1]) * 30);
+    return network.snap(point, radius)?.point ?? null;
+  };
+
+  // Routes through the waypoints along runs and lifts, or along straight lines.
+  planRoute = async (
+    waypoints: [number, number][],
+    snap: boolean,
+  ): Promise<PlannedRoute | null> => {
+    if (waypoints.length === 0) return null;
+    const network = snap ? await this.getNetwork() : null;
+    const snaps = network
+      ? waypoints.map((w) => network.snap(w, 25))
+      : waypoints.map(() => null);
+
+    const coordinates: [number, number][] = [waypoints[0]];
+    const kinds: PlannedRoute["kinds"] = [];
+    const waypointIndexes = [0];
+    const straightLegs: number[] = [];
+    for (let i = 1; i < waypoints.length; i++) {
+      const from = snaps[i - 1];
+      const to = snaps[i];
+      const routed = network && from && to ? network.route(from, to) : null;
+      if (routed) {
+        coordinates.push(...routed.coordinates.slice(1));
+        kinds.push(...routed.kinds);
+      } else {
+        coordinates.push(waypoints[i]);
+        kinds.push(snap ? "link" : "run");
+        if (snap) straightLegs.push(i);
+      }
+      waypointIndexes.push(coordinates.length - 1);
+    }
+    return { coordinates, kinds, waypointIndexes, straightLegs };
+  };
+
+  // Elevations in meters at the given points, from the unexaggerated DEM.
+  // Uses bilinear interpolation so sloping terrain does not turn into steps.
+  elevationsAlong = async (
+    points: { lng: number; lat: number }[],
+  ): Promise<(number | undefined)[]> => {
+    const zoom = 13;
+    const scale = 2 ** zoom;
+    const projected = points.map((point) => {
+      const mercator = maplibregl.MercatorCoordinate.fromLngLat([
+        point.lng,
+        point.lat,
+      ]);
+      return { x: mercator.x * scale, y: mercator.y * scale };
+    });
+
+    const tiles = new globalThis.Map<
+      string,
+      Awaited<ReturnType<typeof this.demSource.getDemTile>>
+    >();
+    const tileKeys = new Set(
+      projected.map((p) => `${Math.floor(p.x)}/${Math.floor(p.y)}`),
+    );
+    await Promise.all(
+      Array.from(tileKeys).map(async (key) => {
+        const [tx, ty] = key.split("/").map(Number);
+        tiles.set(key, await this.demSource.getDemTile(zoom, tx, ty));
+      }),
+    );
+
+    return projected.map(({ x, y }) => {
+      const tile = tiles.get(`${Math.floor(x)}/${Math.floor(y)}`);
+      if (!tile) return undefined;
+      // Pixel centers sit at half-integer positions.
+      const px = (x % 1) * tile.width - 0.5;
+      const py = (y % 1) * tile.height - 0.5;
+      const x0 = Math.floor(px);
+      const y0 = Math.floor(py);
+      const fx = px - x0;
+      const fy = py - y0;
+      const at = (ix: number, iy: number) =>
+        tile.data[
+          Math.min(tile.height - 1, Math.max(0, iy)) * tile.width +
+            Math.min(tile.width - 1, Math.max(0, ix))
+        ];
+      const values = [
+        at(x0, y0),
+        at(x0 + 1, y0),
+        at(x0, y0 + 1),
+        at(x0 + 1, y0 + 1),
+      ];
+      if (values.some((v) => !Number.isFinite(v) || v <= -10000)) {
+        return undefined;
+      }
+      return (
+        values[0] * (1 - fx) * (1 - fy) +
+        values[1] * fx * (1 - fy) +
+        values[2] * (1 - fx) * fy +
+        values[3] * fx * fy
+      );
+    });
+  };
+
   setTerrainExaggeration = (exaggeration: number) => {
     this.terrainExaggeration = exaggeration;
     this.waitForMapLoaded(() => {
@@ -921,6 +1171,7 @@ export class Map {
   };
 
   setDrawingMode = (enabled: boolean): void => {
+    this.drawingMode = enabled;
     this.interactionManager.setInteractionsEnabled(!enabled);
   };
 }

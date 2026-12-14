@@ -1,6 +1,7 @@
 import MapFilters, { defaultMapFilters } from "../MapFilters";
 import { MapMarker } from "../MapMarker";
 import { MapStyle, MapStyleOverlay } from "../MapStyle";
+import { PlannedRoute } from "../utils/SkiRouter";
 import { Track } from "../utils/TrackParser";
 import { SelectedObject } from "./SelectedObject";
 import { getUnitSystem_NonReactive } from "./UnitSystemManager";
@@ -31,6 +32,9 @@ export default interface State {
   unitSystem: UnitHelpers.UnitSystem;
   sunExposureDate: Date;
   isDrawingTrack: boolean;
+  slopeTrackId: string | null;
+  drawingSnap: boolean;
+  drawingRoute: PlannedRoute | null;
   drawingTrackCoordinates: [number, number][];
   terrainInspectorEnabled: boolean;
   terrainExaggeration: number;
@@ -57,6 +61,9 @@ export interface StateChanges {
   unitSystem?: UnitHelpers.UnitSystem;
   sunExposureDate?: Date;
   isDrawingTrack?: boolean;
+  slopeTrackId?: string | null;
+  drawingSnap?: boolean;
+  drawingRoute?: PlannedRoute | null;
   drawingTrackCoordinates?: [number, number][];
   terrainInspectorEnabled?: boolean;
   terrainExaggeration?: number;
@@ -142,6 +149,9 @@ export function getInitialState(): State {
     unitSystem: getUnitSystem_NonReactive(),
     sunExposureDate,
     isDrawingTrack: false,
+    slopeTrackId: null,
+    drawingSnap: true,
+    drawingRoute: null,
     drawingTrackCoordinates: [],
     terrainInspectorEnabled:
       localStorage.getItem("terrainInspectorEnabled") === "true",

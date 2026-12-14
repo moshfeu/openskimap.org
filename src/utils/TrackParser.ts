@@ -1,4 +1,5 @@
 import distance from "@turf/distance";
+import type { RouteKind } from "./SkiRouter";
 
 export interface Track {
   id: string;
@@ -6,6 +7,9 @@ export interface Track {
   coordinates: [number, number][];
   color: string;
   lengthKm: number;
+  // One entry per interval between coordinates, for tracks planned along runs
+  // and lifts. Lift parts are left out of slope statistics.
+  kinds?: RouteKind[];
 }
 
 function calculateTrackLength(coordinates: [number, number][]): number {

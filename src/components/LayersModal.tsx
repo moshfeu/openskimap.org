@@ -2,6 +2,7 @@ import {
   Close as CloseIcon,
   Create as CreateIcon,
   Download as DownloadIcon,
+  ShowChart as ShowChartIcon,
   Upload as UploadIcon,
 } from "@mui/icons-material";
 import {
@@ -478,6 +479,13 @@ ${track.coordinates.map(([lon, lat]) => `      <trkpt lat="${lat}" lon="${lon}">
                     </Typography>
                   </Box>
                   <Box sx={{ display: "flex" }}>
+                    <IconButton
+                      size="small"
+                      onClick={() => props.eventBus.showTrackSlope(track.id)}
+                      title="Show slope profile"
+                    >
+                      <ShowChartIcon fontSize="small" />
+                    </IconButton>
                     <IconButton
                       size="small"
                       onClick={() => handleDownloadTrack(track)}
