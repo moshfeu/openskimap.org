@@ -2,6 +2,7 @@ import mlcontour from "maplibre-contour";
 import * as maplibregl from "maplibre-gl";
 import { FeatureType, ViewportHint } from "openskidata-format";
 import { throttle } from "throttle-debounce";
+import { OPENSKIMAP_TILES_URL } from "../Config";
 import MapFilters, { defaultMapFilters } from "../MapFilters";
 import { MapMarker } from "../MapMarker";
 import {
@@ -502,6 +503,21 @@ export class Map {
 
         // Apply visibility and filter rules to layers
         const updatedLayers = applyFilters(newStyle.layers);
+
+        // Serve the runs and lifts from custom tiles when configured
+        if (OPENSKIMAP_TILES_URL && newStyle.sources.openskimap) {
+          newStyle.sources.openskimap = {
+            type: "vector",
+            // A path like "/openskimap/{z}/{x}/{y}.pbf" is relative to this site
+            tiles: [
+              OPENSKIMAP_TILES_URL.startsWith("/")
+                ? window.location.origin + OPENSKIMAP_TILES_URL
+                : OPENSKIMAP_TILES_URL,
+            ],
+            minzoom: 0,
+            maxzoom: 15,
+          };
+        }
 
         // Handle 3D terrain for all styles
         let baseStyle = {
