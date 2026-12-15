@@ -1,5 +1,6 @@
-import { Box, Dialog } from "@mui/material";
+import { Box, Dialog, Typography } from "@mui/material";
 import * as React from "react";
+import { versionLabel } from "../Version";
 import EventBus from "./EventBus";
 import Settings from "./Settings";
 import { UnitSystem } from "./utils/UnitHelpers";
@@ -25,6 +26,15 @@ export const SettingsModal: React.FunctionComponent<{
           terrainInspectorEnabled={props.terrainInspectorEnabled}
           terrainExaggeration={props.terrainExaggeration}
         />
+        {versionLabel() && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: "block", mt: 3 }}
+          >
+            {versionLabel()}
+          </Typography>
+        )}
       </Box>
     </Dialog>
   );
