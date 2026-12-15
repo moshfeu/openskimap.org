@@ -12,10 +12,12 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Typography,
 } from "@mui/material";
 import * as React from "react";
 import EventBus from "./EventBus";
 import * as ExternalURLOpener from "./ExternalURLOpener";
+import { versionLabel } from "../Version";
 
 interface Props {
   eventBus: EventBus;
@@ -109,6 +111,15 @@ export default class Sidebar extends React.Component<Props, {}> {
                 <ListItemText primary={"Cookie Policy"} />
               </ListItemButton>
             </List>
+            {versionLabel() && (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: "block", px: 2, py: 1 }}
+              >
+                {versionLabel()}
+              </Typography>
+            )}
           </div>
         </div>
       </Drawer>
