@@ -2,6 +2,7 @@ import {
   Close as CloseIcon,
   Create as CreateIcon,
   Download as DownloadIcon,
+  FiberManualRecord as RecordIcon,
   ShowChart as ShowChartIcon,
   Upload as UploadIcon,
 } from "@mui/icons-material";
@@ -103,6 +104,10 @@ export const LayersModal: React.FunctionComponent<LayersModalProps> = (
 
   const handleGpxUploadClick = () => {
     fileInputRef.current?.click();
+  };
+
+  const handleRecordTrack = () => {
+    props.eventBus.openRecording();
   };
 
   const handleCreateTrack = () => {
@@ -514,6 +519,14 @@ ${track.coordinates.map(([lon, lat]) => `      <trkpt lat="${lat}" lon="${lon}">
               size="small"
             >
               Draw Track
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={<RecordIcon />}
+              onClick={handleRecordTrack}
+              size="small"
+            >
+              Record Track
             </Button>
             <Button
               variant="outlined"

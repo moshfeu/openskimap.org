@@ -32,6 +32,7 @@ export default interface State {
   unitSystem: UnitHelpers.UnitSystem;
   sunExposureDate: Date;
   isDrawingTrack: boolean;
+  recordingOpen: boolean;
   slopeTrackId: string | null;
   drawingSnap: boolean;
   drawingRoute: PlannedRoute | null;
@@ -61,6 +62,7 @@ export interface StateChanges {
   unitSystem?: UnitHelpers.UnitSystem;
   sunExposureDate?: Date;
   isDrawingTrack?: boolean;
+  recordingOpen?: boolean;
   slopeTrackId?: string | null;
   drawingSnap?: boolean;
   drawingRoute?: PlannedRoute | null;
@@ -149,6 +151,7 @@ export function getInitialState(): State {
     unitSystem: getUnitSystem_NonReactive(),
     sunExposureDate,
     isDrawingTrack: false,
+    recordingOpen: false,
     slopeTrackId: null,
     drawingSnap: true,
     drawingRoute: null,

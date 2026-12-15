@@ -10,6 +10,8 @@ export interface Track {
   // One entry per interval between coordinates, for tracks planned along runs
   // and lifts. Lift parts are left out of slope statistics.
   kinds?: RouteKind[];
+  // Recorded with GPS. Lift rides are found from the climbing.
+  recorded?: boolean;
 }
 
 function calculateTrackLength(coordinates: [number, number][]): number {

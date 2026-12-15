@@ -25,6 +25,9 @@ import { updatePageMetadata } from "./components/utils/PageMetadata";
 import "./index.css";
 import { CameraPositionManager } from "./utils/CameraPositionManager";
 import { readGpxFile } from "./utils/TrackParser";
+import { TrackRecorder } from "./utils/TrackRecorder";
+import { RecordingControls } from "./components/RecordingControls";
+import { RecordingLine } from "./components/RecordingLine";
 import "./registerServiceWorker";
 
 const Snowcast = lazy(() => import("./weather/Snowcast"));
@@ -53,6 +56,11 @@ function initialize() {
   const trackSlopeRoot = ReactDOM.createRoot(
     document.getElementById("track-slope-panel")!,
   );
+  const recordingRoot = ReactDOM.createRoot(
+    document.getElementById("recording-controls")!,
+  );
+  const recorder = new TrackRecorder();
+  let recordingLine: RecordingLine | null = null;
   const gpxDropZoneRoot = ReactDOM.createRoot(
     document.getElementById("gpx-drop-zone")!,
   );
@@ -208,6 +216,16 @@ function initialize() {
 
   // Store map reference for use in update function
   mapInstance = map;
+
+  // Live line of the recording
+  recordingLine = new RecordingLine(map.getMaplibreMap());
+  recorder.subscribe(() => {
+    recordingLine?.setCoordinates(recorder.coordinates());
+  });
+  // A recording that was cut off comes back, so it can be saved or resumed
+  if (recorder.hasData) {
+    store.openRecording();
+  }
 
   function update(state: State, changes: StateChanges) {
     updateURL({
@@ -522,6 +540,31 @@ function initialize() {
             />
           )}
         </Themed>,
+      );
+    }
+
+    if (changes.recordingOpen !== undefined) {
+      if (state.recordingOpen) {
+        recordingLine?.show();
+        recordingLine?.setCoordinates(recorder.coordinates());
+      } else {
+        recordingLine?.hide();
+      }
+    }
+    if (
+      changes.recordingOpen !== undefined ||
+      changes.unitSystem !== undefined
+    ) {
+      recordingRoot.render(
+        state.recordingOpen && (
+          <Themed>
+            <RecordingControls
+              eventBus={store}
+              recorder={recorder}
+              unitSystem={state.unitSystem}
+            />
+          </Themed>
+        ),
       );
     }
 

@@ -277,6 +277,18 @@ export default class StateReducer implements EventBus {
     });
   };
 
+  openRecording = () => {
+    this.update({
+      recordingOpen: true,
+      slopeTrackId: null,
+      layersOpen: false,
+    });
+  };
+
+  closeRecording = () => {
+    this.update({ recordingOpen: false });
+  };
+
   showTrackSlope = (trackId: string | null) => {
     this.update({
       slopeTrackId: trackId,

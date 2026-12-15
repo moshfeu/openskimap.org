@@ -257,6 +257,78 @@ function buildRuns(
   return runs;
 }
 
+// Climbing over this distance, with at least this average grade, counts as
+// riding a lift. Skiers only go down, so sustained climbing is a lift (or a
+// skin track, which is also not skiing).
+const LIFT_WINDOW_METERS = 150;
+const LIFT_MIN_GRADE = 0.04;
+const LIFT_MIN_RISE_METERS = 6;
+// Lift detections shorter than this are noise; gaps shorter than this inside
+// a lift ride (slow stretches, flat bits) belong to the ride.
+const LIFT_MIN_METERS = 100;
+const LIFT_MAX_GAP_METERS = 80;
+
+// One flag per interval between points.
+export function detectLiftIntervals(points: TrackPoint[]): boolean[] {
+  const count = points.length - 1;
+  const flags: boolean[] = [];
+  for (let i = 0; i < count; i++) {
+    const middle = (points[i].distance + points[i + 1].distance) / 2;
+    let from = i;
+    while (from > 0 && middle - points[from].distance < LIFT_WINDOW_METERS) {
+      from--;
+    }
+    let to = i + 1;
+    while (
+      to < points.length - 1 &&
+      points[to].distance - middle < LIFT_WINDOW_METERS
+    ) {
+      to++;
+    }
+    const run = points[to].distance - points[from].distance;
+    const rise = points[to].elevation - points[from].elevation;
+    flags.push(
+      run > 0 && rise >= LIFT_MIN_RISE_METERS && rise / run >= LIFT_MIN_GRADE,
+    );
+  }
+
+  // Lengths of consecutive equal flags, in meters
+  const segments: { value: boolean; from: number; to: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    const last = segments[segments.length - 1];
+    if (last && last.value === flags[i]) last.to = i + 1;
+    else segments.push({ value: flags[i], from: i, to: i + 1 });
+  }
+  const meters = (seg: { from: number; to: number }) =>
+    points[seg.to].distance - points[seg.from].distance;
+
+  // Short gaps between two lift parts belong to the ride
+  segments.forEach((seg, i) => {
+    if (
+      !seg.value &&
+      segments[i - 1]?.value &&
+      segments[i + 1]?.value &&
+      meters(seg) < LIFT_MAX_GAP_METERS
+    ) {
+      seg.value = true;
+    }
+  });
+  // Join neighbours that now have the same value, then drop short lift parts
+  const joined: { value: boolean; from: number; to: number }[] = [];
+  for (const seg of segments) {
+    const last = joined[joined.length - 1];
+    if (last && last.value === seg.value) last.to = seg.to;
+    else joined.push({ ...seg });
+  }
+  const result: boolean[] = new Array(count).fill(false);
+  for (const seg of joined) {
+    if (seg.value && meters(seg) >= LIFT_MIN_METERS) {
+      for (let i = seg.from; i < seg.to; i++) result[i] = true;
+    }
+  }
+  return result;
+}
+
 // `kinds` has one entry per segment of the original path. Parts of the path
 // that are lifts are left out of the slope statistics.
 export function buildSlopeProfile(
@@ -266,6 +338,9 @@ export function buildSlopeProfile(
   // Distance to every coordinate of the original path. Needed with `kinds`, to
   // decide by the middle of an interval which segment it belongs to.
   coordinateDistances?: number[],
+  // For recorded tracks, which have no run/lift labels: treat sustained
+  // climbing as a lift ride.
+  detectLifts = false,
 ): TrackSlopeProfile | null {
   if (samples.length < 2 || samples.length !== elevations.length) return null;
 
@@ -279,6 +354,7 @@ export function buildSlopeProfile(
 
   const intervalSlopes: number[] = [];
   const rawClasses: number[] = [];
+  const detectedLifts = detectLifts ? detectLiftIntervals(points) : null;
   for (let i = 0; i < points.length - 1; i++) {
     const run = points[i + 1].distance - points[i].distance;
     const rise = points[i + 1].elevation - points[i].elevation;
@@ -300,9 +376,8 @@ export function buildSlopeProfile(
       }
       kind = kinds[segment];
     }
-    rawClasses.push(
-      kind === "lift" ? LIFT_CLASS_INDEX : slopeClassIndex(degrees),
-    );
+    const isLift = detectedLifts ? detectedLifts[i] : kind === "lift";
+    rawClasses.push(isLift ? LIFT_CLASS_INDEX : slopeClassIndex(degrees));
   }
 
   const runs = buildRuns(points, rawClasses);

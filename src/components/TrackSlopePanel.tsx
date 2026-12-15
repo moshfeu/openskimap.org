@@ -71,6 +71,7 @@ function useSlopeProfile(
   const trackId = track?.id;
   const coordinates = track?.coordinates;
   const kinds = track?.kinds;
+  const recorded = track?.recorded === true;
 
   React.useEffect(() => {
     if (!trackId || !coordinates) {
@@ -104,6 +105,7 @@ function useSlopeProfile(
         elevations as number[],
         kinds,
         kinds ? cumulativeDistances(coordinates) : undefined,
+        recorded,
       );
       if (!profile) {
         setState({ status: "error", message: "The track is too short." });
@@ -125,7 +127,7 @@ function useSlopeProfile(
       cancelled = true;
       map.setTrackSlopeSegments(trackId, null);
     };
-  }, [trackId, coordinates, kinds, map]);
+  }, [trackId, coordinates, kinds, recorded, map]);
 
   return state;
 }

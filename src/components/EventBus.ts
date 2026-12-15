@@ -36,6 +36,8 @@ export default interface EventBus {
   removeTrack(trackId: string): void;
   showTrackSlope(trackId: string | null): void;
   startDrawingTrack(): void;
+  openRecording(): void;
+  closeRecording(): void;
   addDrawingTrackPoint(coordinate: [number, number]): void;
   removeLastDrawingTrackPoint(): void;
   moveDrawingTrackPoint(index: number, coordinate: [number, number]): void;
