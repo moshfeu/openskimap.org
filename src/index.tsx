@@ -177,6 +177,39 @@ function initialize() {
     }
   }
 
+  // GPX files shared to the installed app are waiting in a cache (see the
+  // share target in service-worker.js)
+  async function importSharedFiles() {
+    if (!new URLSearchParams(window.location.search).has("shared")) return;
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.hash,
+    );
+    try {
+      const cache = await caches.open("shared-gpx");
+      for (const request of await cache.keys()) {
+        const response = await cache.match(request);
+        await cache.delete(request);
+        if (!response) continue;
+        const name = decodeURIComponent(request.url.split("/").pop() ?? "");
+        try {
+          const file = new File([await response.text()], name || "shared.gpx");
+          for (const track of await readGpxFile(file)) {
+            store.addTrack(track);
+          }
+        } catch (error) {
+          alert(
+            `Failed to load GPX file "${name}": ${error instanceof Error ? error.message : "Unknown error"}`,
+          );
+        }
+      }
+    } catch (error) {
+      console.error("Failed to import shared files:", error);
+    }
+  }
+  void importSharedFiles();
+
   document.addEventListener("dragenter", handleDragEnter);
   document.addEventListener("dragleave", handleDragLeave);
   document.addEventListener("dragover", handleDragOver);

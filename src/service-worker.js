@@ -65,8 +65,38 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+const SHARED_CACHE = "shared-gpx";
+
+// A GPX file shared to the installed app arrives as a POST. Keep the file in
+// a cache, then open the app, which imports it as a track.
+async function handleShareTarget(request) {
+  try {
+    const formData = await request.formData();
+    const cache = await caches.open(SHARED_CACHE);
+    let index = 0;
+    for (const value of formData.getAll("gpx")) {
+      if (typeof value === "string") continue;
+      const name = encodeURIComponent(value.name || "shared.gpx");
+      await cache.put(
+        new Request(`/shared-gpx/${Date.now()}-${index++}/${name}`),
+        new Response(await value.text()),
+      );
+    }
+  } catch (error) {
+    console.warn("Unable to receive the shared file:", error);
+  }
+  return Response.redirect("/?shared=1", 303);
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
+  if (
+    request.method === "POST" &&
+    new URL(request.url).pathname === "/share-target"
+  ) {
+    event.respondWith(handleShareTarget(request));
+    return;
+  }
   if (request.method !== "GET") return;
 
   scheduleTileMaintenance(event);

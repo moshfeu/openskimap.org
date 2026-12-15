@@ -9,6 +9,25 @@
   "background_color": "#ffffff",
   "theme_color": "#1565c0",
   "lang": "en",
+  "share_target": {
+    "action": "/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "gpx",
+          "accept": [
+            ".gpx",
+            "application/gpx+xml",
+            "application/octet-stream",
+            "application/xml",
+            "text/xml"
+          ]
+        }
+      ]
+    }
+  },
   "icons": [
     {
       "src": "/pwa-192.png",
