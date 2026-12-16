@@ -6,7 +6,7 @@ import {
 } from "@mui/icons-material";
 import { Box, Button, Paper, TextField, Typography } from "@mui/material";
 import * as React from "react";
-import { simplifyPath, TrackRecorder } from "../utils/TrackRecorder";
+import { simplifyIndexes, TrackRecorder } from "../utils/TrackRecorder";
 import { Track } from "../utils/TrackParser";
 import EventBus from "./EventBus";
 import * as UnitHelpers from "./utils/UnitHelpers";
@@ -47,10 +47,16 @@ export const RecordingControls: React.FunctionComponent<
   const pointCount = recorder.points.length;
 
   const handleSave = () => {
-    const raw = recorder.coordinates();
     const distanceMeters = recorder.distanceMeters;
-    recorder.finish();
-    const coordinates = simplifyPath(raw, 3);
+    const points = recorder.finish();
+    const kept = simplifyIndexes(
+      points.map(([lng, lat]) => [lng, lat] as [number, number]),
+      3,
+    );
+    const coordinates = kept.map(
+      (i) => [points[i][0], points[i][1]] as [number, number],
+    );
+    const times = kept.map((i) => points[i][2]);
     const track: Track = {
       id: `track_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
       name: name.trim() || defaultName(),
@@ -58,6 +64,7 @@ export const RecordingControls: React.FunctionComponent<
       color: "#E53935",
       lengthKm: Math.round(distanceMeters / 100) / 10,
       recorded: true,
+      times,
     };
     eventBus.addTrack(track);
     eventBus.closeRecording();

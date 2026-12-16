@@ -81,8 +81,8 @@ export const PublishTrackDialog: React.FunctionComponent<Props> = ({
     setBusy(true);
     setError(null);
     try {
-      const coordinates = sliceTrack(track.coordinates, from, to);
-      const url = await uploadTrace(buildGpx(name, coordinates), {
+      const part = sliceTrack(track.coordinates, from, to, track.times);
+      const url = await uploadTrace(buildGpx(name, part), {
         name,
         description: description.trim() || "Ski track",
         tags: "skiing,openskimap",
@@ -109,6 +109,17 @@ export const PublishTrackDialog: React.FunctionComponent<Props> = ({
             <Link href={publishedUrl} target="_blank" rel="noopener">
               Open the trace on openstreetmap.org
             </Link>
+            . OpenStreetMap processes the file after the upload. If the trace
+            does not show up within a few minutes, OSM could not read it.
+          </Alert>
+        ) : !track.times ? (
+          <Alert severity="info" sx={{ mt: 1 }}>
+            This track has no recorded times. OpenStreetMap only accepts GPS
+            traces with a time for every point, and it deletes the others when
+            it processes them. Record a track with the app, or load a GPX file
+            that has times, to publish it. A planned route has no times. To add
+            a run or lift that is missing on the map, edit it on
+            openstreetmap.org instead.
           </Alert>
         ) : !user ? (
           <Box sx={{ mt: 1 }}>
@@ -212,7 +223,7 @@ export const PublishTrackDialog: React.FunctionComponent<Props> = ({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{publishedUrl ? "Close" : "Cancel"}</Button>
-        {user && !publishedUrl && (
+        {user && !publishedUrl && track.times && (
           <Button
             variant="contained"
             disabled={busy || tooShort || !name.trim()}

@@ -212,13 +212,15 @@ export class TrackRecorder {
   }
 }
 
-// Removes points that are within `toleranceMeters` of a straight line between
-// their neighbours (Douglas-Peucker). Keeps saved tracks small.
-export function simplifyPath(
+// Finds the points that can be removed because they are within
+// `toleranceMeters` of a straight line between their neighbours
+// (Douglas-Peucker). Returns the positions of the points to keep. Keeps saved
+// tracks small.
+export function simplifyIndexes(
   coordinates: [number, number][],
   toleranceMeters: number,
-): [number, number][] {
-  if (coordinates.length < 3) return coordinates;
+): number[] {
+  if (coordinates.length < 3) return coordinates.map((_, i) => i);
   const origin = coordinates[0];
   const cos = Math.cos((origin[1] * Math.PI) / 180);
   const xy = coordinates.map(
@@ -263,5 +265,5 @@ export function simplifyPath(
       stack.push([start, index], [index, end]);
     }
   }
-  return coordinates.filter((_, i) => keep[i]);
+  return coordinates.flatMap((_, i) => (keep[i] ? [i] : []));
 }

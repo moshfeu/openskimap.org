@@ -12,6 +12,9 @@ export interface Track {
   kinds?: RouteKind[];
   // Recorded with GPS. Lift rides are found from the climbing.
   recorded?: boolean;
+  // Time of each coordinate in milliseconds since 1970, when it was recorded.
+  // OpenStreetMap only accepts GPS traces that have it.
+  times?: number[];
 }
 
 function calculateTrackLength(coordinates: [number, number][]): number {
@@ -43,6 +46,7 @@ export function parseGpxFile(gpxContent: string, fileName: string): Track[] {
 
   trkElements.forEach((trk, index) => {
     const coordinates: [number, number][] = [];
+    const times: number[] = [];
     const trkpts = trk.querySelectorAll("trkpt");
 
     trkpts.forEach((trkpt) => {
@@ -50,6 +54,7 @@ export function parseGpxFile(gpxContent: string, fileName: string): Track[] {
       const lon = parseFloat(trkpt.getAttribute("lon") || "0");
       if (!isNaN(lat) && !isNaN(lon)) {
         coordinates.push([lon, lat]); // GeoJSON format: [longitude, latitude]
+        times.push(Date.parse(trkpt.querySelector("time")?.textContent ?? ""));
       }
     });
 
@@ -77,6 +82,8 @@ export function parseGpxFile(gpxContent: string, fileName: string): Track[] {
       coordinates,
       color,
       lengthKm,
+      // Only when every point has a time
+      ...(times.every((time) => !isNaN(time)) ? { times } : {}),
     });
   });
 
