@@ -3,6 +3,7 @@ import {
   Create as CreateIcon,
   Download as DownloadIcon,
   FiberManualRecord as RecordIcon,
+  Link as LinkIcon,
   MyLocation as GoToIcon,
   Public as PublishIcon,
   ShowChart as ShowChartIcon,
@@ -28,7 +29,8 @@ import MapFilters from "../MapFilters";
 import { MapStyle, MapStyleOverlay, SLOPE_OVERLAY_NAMES } from "../MapStyle";
 import { osmEnabled } from "../utils/OsmAuth";
 import { Track, readGpxFile } from "../utils/TrackParser";
-import { PublishTrackDialog } from "./PublishTrackDialog";
+import { traceLink } from "../utils/OsmTrace";
+import { PublishTrackDialog, shareLink } from "./PublishTrackDialog";
 import { DownhillCheckbox, NordicCheckbox } from "./Checkbox";
 import EventBus from "./EventBus";
 import { ModalHeader } from "./ModalHeader";
@@ -545,7 +547,18 @@ ${track.coordinates.map(([lon, lat]) => `      <trkpt lat="${lat}" lon="${lon}">
                     >
                       <ShowChartIcon fontSize="small" />
                     </IconButton>
-                    {osmEnabled() && (
+                    {track.osmTrace !== undefined && (
+                      <IconButton
+                        size="small"
+                        onClick={() =>
+                          shareLink(traceLink(track.osmTrace!), track.name)
+                        }
+                        title="Share link to this trace"
+                      >
+                        <LinkIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                    {osmEnabled() && track.osmTrace === undefined && (
                       <IconButton
                         size="small"
                         onClick={() => setPublishTrack(track)}

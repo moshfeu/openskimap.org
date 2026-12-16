@@ -15,6 +15,8 @@ export interface Track {
   // Time of each coordinate in milliseconds since 1970, when it was recorded.
   // OpenStreetMap only accepts GPS traces that have it.
   times?: number[];
+  // Loaded from an OpenStreetMap GPS trace with this number
+  osmTrace?: number;
 }
 
 function calculateTrackLength(coordinates: [number, number][]): number {

@@ -160,11 +160,33 @@ export interface TraceDetails {
   visibility: TraceVisibility;
 }
 
-// Uploads a GPX file as a GPS trace. Returns the link to the trace.
+// Reads a trace with the signed-in user's own permission, which also works
+// for traces that are not public but belong to that user. Returns null when
+// the user is not signed in or cannot see the trace.
+export async function fetchTraceAsUser(id: string): Promise<string | null> {
+  const token = savedToken();
+  if (!token) return null;
+  const response = await fetch(`${API_URL}/gpx/${id}/data.gpx`, {
+    headers: { Authorization: `Bearer ${token.accessToken}` },
+  });
+  if ([401, 403, 404].includes(response.status)) return null;
+  if (!response.ok) {
+    throw new Error(`OpenStreetMap did not answer (${response.status}).`);
+  }
+  return response.text();
+}
+
+export interface UploadedTrace {
+  id: string;
+  // Page of the trace on openstreetmap.org
+  url: string;
+}
+
+// Uploads a GPX file as a GPS trace.
 export async function uploadTrace(
   gpx: string,
   details: TraceDetails,
-): Promise<string> {
+): Promise<UploadedTrace> {
   const token = savedToken();
   if (!token) throw new Error("You are not signed in to OpenStreetMap.");
 
@@ -202,5 +224,8 @@ export async function uploadTrace(
     );
   }
   const id = (await response.text()).trim();
-  return `https://www.openstreetmap.org/user/${encodeURIComponent(token.userName)}/traces/${id}`;
+  return {
+    id,
+    url: `https://www.openstreetmap.org/user/${encodeURIComponent(token.userName)}/traces/${id}`,
+  };
 }

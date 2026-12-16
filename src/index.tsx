@@ -27,6 +27,7 @@ import { CameraPositionManager } from "./utils/CameraPositionManager";
 import { readGpxFile } from "./utils/TrackParser";
 import { TrackRecorder } from "./utils/TrackRecorder";
 import { finishOsmLogin } from "./utils/OsmAuth";
+import { loadOsmTrace, traceIdFromPath, traceTrackId } from "./utils/OsmTrace";
 import { RecordingControls } from "./components/RecordingControls";
 import { RecordingLine } from "./components/RecordingLine";
 import "./registerServiceWorker";
@@ -213,6 +214,27 @@ function initialize() {
     }
   }
   void importSharedFiles();
+
+  // A link like /trace/12545940: read the trace from OpenStreetMap, add it as
+  // a track and show it
+  async function openTraceFromLink() {
+    const traceId = traceIdFromPath(window.location.pathname);
+    if (!traceId) return;
+    try {
+      if (!store._state.tracks.some((t) => t.id === traceTrackId(traceId))) {
+        for (const track of await loadOsmTrace(traceId)) {
+          store.addTrack(track);
+        }
+      }
+      store.goToTrack(traceTrackId(traceId));
+      store.showTrackSlope(traceTrackId(traceId));
+    } catch (error) {
+      alert(
+        `Could not open trace ${traceId}: ${error instanceof Error ? error.message : "Unknown error"}`,
+      );
+    }
+  }
+  void openTraceFromLink();
 
   // Back from signing in on openstreetmap.org: show the layers modal again,
   // where the publish buttons are

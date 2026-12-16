@@ -18,17 +18,33 @@ import {
 import * as React from "react";
 import {
   TraceVisibility,
+  UploadedTrace,
   getOsmUser,
   signOutOsm,
   startOsmLogin,
   uploadTrace,
 } from "../utils/OsmAuth";
+import { traceLink } from "../utils/OsmTrace";
 import { Track } from "../utils/TrackParser";
 import { buildGpx, cumulativeMeters, sliceTrack } from "../utils/TrackSlice";
 
 // How much of each end of a recording is cut off, so the public trace does
 // not show where the person starts or ends the day (a hotel, a car park).
 const HIDE_ENDS_METERS = 200;
+
+// Opens the share sheet of the phone, or copies the link where there is none
+export async function shareLink(url: string, title: string): Promise<void> {
+  if (navigator.share) {
+    try {
+      await navigator.share({ url, title });
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+  }
+  await navigator.clipboard.writeText(url);
+  alert("Link copied");
+}
 const MIN_PUBLISH_METERS = 50;
 
 interface Props {
@@ -49,7 +65,7 @@ export const PublishTrackDialog: React.FunctionComponent<Props> = ({
     React.useState<TraceVisibility>("identifiable");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [publishedUrl, setPublishedUrl] = React.useState<string | null>(null);
+  const [published, setPublished] = React.useState<UploadedTrace | null>(null);
 
   const totalMeters = React.useMemo(() => {
     if (!track) return 0;
@@ -65,7 +81,7 @@ export const PublishTrackDialog: React.FunctionComponent<Props> = ({
     setRange([0, totalMeters]);
     setHideEnds(!!track.recorded);
     setError(null);
-    setPublishedUrl(null);
+    setPublished(null);
   }, [track, totalMeters]);
 
   if (!track) return null;
@@ -82,13 +98,13 @@ export const PublishTrackDialog: React.FunctionComponent<Props> = ({
     setError(null);
     try {
       const part = sliceTrack(track.coordinates, from, to, track.times);
-      const url = await uploadTrace(buildGpx(name, part), {
+      const uploaded = await uploadTrace(buildGpx(name, part), {
         name,
         description: description.trim() || "Ski track",
         tags: "skiing,openskimap",
         visibility,
       });
-      setPublishedUrl(url);
+      setPublished(uploaded);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed.");
       setUser(getOsmUser());
@@ -103,15 +119,42 @@ export const PublishTrackDialog: React.FunctionComponent<Props> = ({
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>Publish to OpenStreetMap</DialogTitle>
       <DialogContent>
-        {publishedUrl ? (
-          <Alert severity="success" sx={{ mt: 1 }}>
-            Published.{" "}
-            <Link href={publishedUrl} target="_blank" rel="noopener">
-              Open the trace on openstreetmap.org
-            </Link>
-            . OpenStreetMap processes the file after the upload. If the trace
-            does not show up within a few minutes, OSM could not read it.
-          </Alert>
+        {published ? (
+          <Box sx={{ mt: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+            <Alert severity="success">
+              Published.{" "}
+              <Link href={published.url} target="_blank" rel="noopener">
+                Open the trace on openstreetmap.org
+              </Link>
+              . OpenStreetMap processes the file after the upload. If the trace
+              does not show up within a few minutes, OSM could not read it.
+            </Alert>
+            {visibility === "identifiable" ? (
+              <Box>
+                <Typography variant="body2" sx={{ mb: 1 }}>
+                  Link that opens this trace in this app:
+                </Typography>
+                <TextField
+                  size="small"
+                  fullWidth
+                  value={traceLink(published.id)}
+                  slotProps={{ input: { readOnly: true } }}
+                />
+                <Button
+                  sx={{ mt: 1 }}
+                  onClick={() => shareLink(traceLink(published.id), name)}
+                >
+                  Share link
+                </Button>
+              </Box>
+            ) : (
+              <Alert severity="warning">
+                This trace is not listed, so other people cannot open it from a
+                link. Publish it as "Public, with my OpenStreetMap name" to
+                share it.
+              </Alert>
+            )}
+          </Box>
         ) : !track.times ? (
           <Alert severity="info" sx={{ mt: 1 }}>
             This track has no recorded times. OpenStreetMap only accepts GPS
@@ -222,8 +265,8 @@ export const PublishTrackDialog: React.FunctionComponent<Props> = ({
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{publishedUrl ? "Close" : "Cancel"}</Button>
-        {user && !publishedUrl && track.times && (
+        <Button onClick={onClose}>{published ? "Close" : "Cancel"}</Button>
+        {user && !published && track.times && (
           <Button
             variant="contained"
             disabled={busy || tooShort || !name.trim()}

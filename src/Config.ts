@@ -15,3 +15,10 @@ export const OPENSKIMAP_TILES_URL: string | undefined = import.meta.env
 // Without it the publish buttons are hidden.
 export const OSM_CLIENT_ID: string | undefined = import.meta.env
   .VITE_OSM_CLIENT_ID;
+
+// Where a public OpenStreetMap GPS trace can be read through your own server,
+// for example "/api/osm-trace/{id}". openstreetmap.org does not let web pages
+// on other sites read traces, so opening /trace/<id> links needs this. Without
+// it, only the owner of a trace can open it, after signing in.
+export const OSM_TRACE_URL: string | undefined = import.meta.env
+  .VITE_OSM_TRACE_URL;
