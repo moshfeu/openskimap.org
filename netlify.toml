@@ -1,0 +1,21 @@
+# Settings for the personal Netlify site (openskimap-slope-profile), which
+# Netlify builds from this repo. _headers and _redirects are in public/.
+
+[build]
+  # The version shown in the app is the start of the commit id.
+  # The run and lift tiles are not in the repo: they come from the
+  # "tiles-latest" release, made by the "Build run and lift tiles" workflow.
+  command = """
+  corepack enable && yarn install --immutable &&
+  VITE_APP_VERSION=$(echo "$COMMIT_REF" | cut -c1-7) yarn build &&
+  mkdir -p dist/openskimap &&
+  curl -fsSL https://github.com/moshfeu/openskimap.org/releases/download/tiles-latest/tiles.tar.gz | tar -xz -C dist/openskimap
+  """
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  VITE_OPENSKIMAP_TILES_URL = "/openskimap/{z}/{x}/{y}.pbf"
+  VITE_OSM_TRACE_URL = "/api/osm-trace/{id}"
+  # Public OpenStreetMap OAuth client ID (no secret)
+  VITE_OSM_CLIENT_ID = "gr0CrdQDNw6BXQF07-uadAHQCr5d6zAJnaULGtIghTs"

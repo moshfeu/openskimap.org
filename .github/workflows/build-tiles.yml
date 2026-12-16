@@ -2,7 +2,7 @@ name: Build run and lift tiles
 
 # Rebuilds the ski run and lift tiles from OpenStreetMap, the way
 # openskimap.org does, and stores them in the "tiles-latest" release.
-# The deploy workflow serves them from the site, because
+# Netlify downloads them while it builds the site, because
 # tiles.openskimap.org only answers requests from openskimap.org.
 
 on:
@@ -12,13 +12,12 @@ on:
         description: "Area as [west, south, east, north]"
         default: "[15.2, 50.6, 16.0, 50.9]"
       deploy:
-        description: "Deploy the site when the tiles are ready"
+        description: "Start a Netlify build when the tiles are ready"
         type: boolean
         default: true
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
   tiles:
@@ -64,6 +63,14 @@ jobs:
             gh release create tiles-latest --title "Run and lift tiles" --notes "$NOTES"
           fi
           gh release upload tiles-latest tiles.tar.gz --clobber
-      - name: Deploy
+      - name: Start a Netlify build
         if: ${{ inputs.deploy }}
-        run: gh workflow run deploy.yml --ref "${{ github.ref_name }}"
+        env:
+          # Netlify: Site configuration > Build & deploy > Build hooks
+          HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "No NETLIFY_BUILD_HOOK secret: start a build in Netlify by hand."
+          else
+            curl -fsS -X POST -d '{}' "$HOOK"
+          fi
