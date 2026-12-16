@@ -176,6 +176,48 @@ export async function fetchTraceAsUser(id: string): Promise<string | null> {
   return response.text();
 }
 
+export interface MyTrace {
+  id: string;
+  fileName: string;
+  description: string;
+  visibility: string;
+  // OpenStreetMap is still processing the file
+  pending: boolean;
+  timestamp: string;
+}
+
+// The GPS traces uploaded by the signed-in user, newest first. Null when the
+// user is not signed in.
+export async function listMyTraces(): Promise<MyTrace[] | null> {
+  const token = savedToken();
+  if (!token) return null;
+  const response = await fetch(`${API_URL}/user/gpx_files`, {
+    headers: { Authorization: `Bearer ${token.accessToken}` },
+  });
+  if (response.status === 401) {
+    signOutOsm();
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`OpenStreetMap did not answer (${response.status}).`);
+  }
+  const xml = new DOMParser().parseFromString(
+    await response.text(),
+    "application/xml",
+  );
+  return Array.from(xml.querySelectorAll("gpx_file"))
+    .map((file) => ({
+      id: file.getAttribute("id") ?? "",
+      fileName: file.getAttribute("name") ?? "",
+      description: file.querySelector("description")?.textContent ?? "",
+      visibility: file.getAttribute("visibility") ?? "",
+      pending: file.getAttribute("pending") === "true",
+      timestamp: file.getAttribute("timestamp") ?? "",
+    }))
+    .filter((trace) => trace.id !== "")
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+}
+
 export interface UploadedTrace {
   id: string;
   // Page of the trace on openstreetmap.org

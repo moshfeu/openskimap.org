@@ -30,6 +30,7 @@ import { MapStyle, MapStyleOverlay, SLOPE_OVERLAY_NAMES } from "../MapStyle";
 import { osmEnabled } from "../utils/OsmAuth";
 import { Track, readGpxFile } from "../utils/TrackParser";
 import { traceLink } from "../utils/OsmTrace";
+import { MyUploads } from "./MyUploads";
 import { PublishTrackDialog, shareLink } from "./PublishTrackDialog";
 import { DownhillCheckbox, NordicCheckbox } from "./Checkbox";
 import EventBus from "./EventBus";
@@ -632,6 +633,10 @@ ${track.coordinates.map(([lon, lat]) => `      <trkpt lat="${lat}" lon="${lon}">
             />
           </Box>
         </Box>
+
+        {osmEnabled() && (
+          <MyUploads eventBus={props.eventBus} tracks={props.tracks} />
+        )}
       </Box>
       <PublishTrackDialog
         track={publishTrack}
