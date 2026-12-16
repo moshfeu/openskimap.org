@@ -19,8 +19,9 @@ export function osmEnabled(): boolean {
 }
 
 // Must match a redirect URI registered for the application on openstreetmap.org
+// exactly, so no slash at the end: that is how the origins are registered.
 function redirectUri(): string {
-  return `${window.location.origin}/`;
+  return window.location.origin;
 }
 
 function base64Url(bytes: ArrayBuffer | Uint8Array): string {
