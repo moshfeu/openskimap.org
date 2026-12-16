@@ -4,6 +4,7 @@ import {
   Download as DownloadIcon,
   FiberManualRecord as RecordIcon,
   MyLocation as GoToIcon,
+  Public as PublishIcon,
   ShowChart as ShowChartIcon,
   Upload as UploadIcon,
 } from "@mui/icons-material";
@@ -25,7 +26,9 @@ import { SkiAreaActivity } from "openskidata-format";
 import * as React from "react";
 import MapFilters from "../MapFilters";
 import { MapStyle, MapStyleOverlay, SLOPE_OVERLAY_NAMES } from "../MapStyle";
+import { osmEnabled } from "../utils/OsmAuth";
 import { Track, readGpxFile } from "../utils/TrackParser";
+import { PublishTrackDialog } from "./PublishTrackDialog";
 import { DownhillCheckbox, NordicCheckbox } from "./Checkbox";
 import EventBus from "./EventBus";
 import { ModalHeader } from "./ModalHeader";
@@ -92,6 +95,7 @@ export const LayersModal: React.FunctionComponent<LayersModalProps> = (
   props,
 ) => {
   const [isUploading, setIsUploading] = React.useState(false);
+  const [publishTrack, setPublishTrack] = React.useState<Track | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const handleMapStyleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -541,6 +545,15 @@ ${track.coordinates.map(([lon, lat]) => `      <trkpt lat="${lat}" lon="${lon}">
                     >
                       <ShowChartIcon fontSize="small" />
                     </IconButton>
+                    {osmEnabled() && (
+                      <IconButton
+                        size="small"
+                        onClick={() => setPublishTrack(track)}
+                        title="Publish to OpenStreetMap"
+                      >
+                        <PublishIcon fontSize="small" />
+                      </IconButton>
+                    )}
                     <IconButton
                       size="small"
                       onClick={() => handleDownloadTrack(track)}
@@ -607,6 +620,10 @@ ${track.coordinates.map(([lon, lat]) => `      <trkpt lat="${lat}" lon="${lon}">
           </Box>
         </Box>
       </Box>
+      <PublishTrackDialog
+        track={publishTrack}
+        onClose={() => setPublishTrack(null)}
+      />
     </Dialog>
   );
 };

@@ -26,6 +26,7 @@ import "./index.css";
 import { CameraPositionManager } from "./utils/CameraPositionManager";
 import { readGpxFile } from "./utils/TrackParser";
 import { TrackRecorder } from "./utils/TrackRecorder";
+import { finishOsmLogin } from "./utils/OsmAuth";
 import { RecordingControls } from "./components/RecordingControls";
 import { RecordingLine } from "./components/RecordingLine";
 import "./registerServiceWorker";
@@ -212,6 +213,14 @@ function initialize() {
     }
   }
   void importSharedFiles();
+
+  // Back from signing in on openstreetmap.org: show the layers modal again,
+  // where the publish buttons are
+  finishOsmLogin()
+    .then((signedIn) => {
+      if (signedIn) store.openLayers();
+    })
+    .catch((error) => alert(error instanceof Error ? error.message : error));
 
   document.addEventListener("dragenter", handleDragEnter);
   document.addEventListener("dragleave", handleDragLeave);
