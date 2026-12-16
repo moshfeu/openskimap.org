@@ -30,6 +30,9 @@ import { RecordingControls } from "./components/RecordingControls";
 import { RecordingLine } from "./components/RecordingLine";
 import "./registerServiceWorker";
 
+// Zoom used when moving to the start of a track
+const trackStartZoomLevel = 15;
+
 const Snowcast = lazy(() => import("./weather/Snowcast"));
 
 function initialize() {
@@ -458,6 +461,10 @@ function initialize() {
     if (changes.latestMarker !== undefined) {
       const coordinates = changes.latestMarker.coordinates;
       map.flyTo([coordinates[0], coordinates[1]]);
+    }
+
+    if (changes.trackStart !== undefined) {
+      map.flyToZoom(changes.trackStart, trackStartZoomLevel);
     }
 
     if (changes.unitSystem !== undefined) {

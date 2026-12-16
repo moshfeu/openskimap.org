@@ -3,6 +3,7 @@ import {
   Create as CreateIcon,
   Download as DownloadIcon,
   FiberManualRecord as RecordIcon,
+  MyLocation as GoToIcon,
   ShowChart as ShowChartIcon,
   Upload as UploadIcon,
 } from "@mui/icons-material";
@@ -30,6 +31,50 @@ import EventBus from "./EventBus";
 import { ModalHeader } from "./ModalHeader";
 import { UnitSystemManager } from "./UnitSystemManager";
 import * as UnitHelpers from "./utils/UnitHelpers";
+
+// A round color swatch. Clicking it opens the browser's color picker. The new
+// color is applied when the picker is closed, not while the user drags in it.
+const TrackColorPicker: React.FunctionComponent<{
+  color: string;
+  onChange: (color: string) => void;
+}> = ({ color, onChange }) => {
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const onChangeRef = React.useRef(onChange);
+  onChangeRef.current = onChange;
+
+  React.useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const handleChange = () => onChangeRef.current(input.value);
+    input.addEventListener("change", handleChange);
+    return () => input.removeEventListener("change", handleChange);
+  }, []);
+
+  return (
+    <Box
+      component="input"
+      type="color"
+      ref={inputRef}
+      defaultValue={/^#[0-9a-f]{6}$/i.test(color) ? color : "#ff9a56"}
+      title="Change track color"
+      sx={{
+        width: 24,
+        height: 24,
+        p: 0,
+        border: "1px solid",
+        borderColor: "divider",
+        borderRadius: "50%",
+        bgcolor: "transparent",
+        cursor: "pointer",
+        flexShrink: 0,
+        appearance: "none",
+        "&::-webkit-color-swatch-wrapper": { p: 0 },
+        "&::-webkit-color-swatch": { border: "none", borderRadius: "50%" },
+        "&::-moz-color-swatch": { border: "none", borderRadius: "50%" },
+      }}
+    />
+  );
+};
 
 export interface LayersModalProps {
   open: boolean;
@@ -467,14 +512,12 @@ ${track.coordinates.map(([lon, lat]) => `      <trkpt lat="${lat}" lon="${lon}">
                   }}
                 >
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <Box
-                      sx={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: "50%",
-                        bgcolor: track.color,
-                        flexShrink: 0,
-                      }}
+                    <TrackColorPicker
+                      key={track.color}
+                      color={track.color}
+                      onChange={(color) =>
+                        props.eventBus.setTrackColor(track.id, color)
+                      }
                     />
                     <Typography variant="body2" sx={{ fontWeight: 500 }}>
                       {track.name}
@@ -484,6 +527,13 @@ ${track.coordinates.map(([lon, lat]) => `      <trkpt lat="${lat}" lon="${lon}">
                     </Typography>
                   </Box>
                   <Box sx={{ display: "flex" }}>
+                    <IconButton
+                      size="small"
+                      onClick={() => props.eventBus.goToTrack(track.id)}
+                      title="Go to start of track"
+                    >
+                      <GoToIcon fontSize="small" />
+                    </IconButton>
                     <IconButton
                       size="small"
                       onClick={() => props.eventBus.showTrackSlope(track.id)}

@@ -277,6 +277,22 @@ export default class StateReducer implements EventBus {
     });
   };
 
+  // Closes the layers modal and moves the map to the start of the track
+  goToTrack = (trackId: string) => {
+    const track = this._state.tracks.find((t) => t.id === trackId);
+    if (!track || track.coordinates.length === 0) return;
+    const [lng, lat] = track.coordinates[0];
+    this.update({ layersOpen: false, trackStart: [lng, lat] });
+  };
+
+  setTrackColor = (trackId: string, color: string) => {
+    this.update({
+      tracks: this._state.tracks.map((track) =>
+        track.id === trackId ? { ...track, color } : track,
+      ),
+    });
+  };
+
   openRecording = () => {
     this.update({
       recordingOpen: true,

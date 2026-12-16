@@ -343,6 +343,10 @@ export class Map {
     this.map.flyTo({ center: center, zoom: panToZoomLevel });
   };
 
+  flyToZoom = (center: maplibregl.LngLatLike, zoom: number) => {
+    this.map.flyTo({ center: center, zoom: zoom });
+  };
+
   jumpToCamera = (camera: CameraTarget) => {
     this.waitForMapLoaded(() => {
       this.map.jumpTo({

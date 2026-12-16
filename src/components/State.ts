@@ -57,6 +57,8 @@ export interface StateChanges {
   selectedObject?: SelectedObject | null;
   markers?: MapMarker[];
   latestMarker?: MapMarker;
+  // Where to move the map to, set once when the user asks to go to a track
+  trackStart?: [number, number];
   tracks?: Track[];
   visibleSkiAreasCount?: number;
   unitSystem?: UnitHelpers.UnitSystem;

@@ -34,6 +34,8 @@ export default interface EventBus {
   addMarker(marker: MapMarker): void;
   addTrack(track: Track): void;
   removeTrack(trackId: string): void;
+  goToTrack(trackId: string): void;
+  setTrackColor(trackId: string, color: string): void;
   showTrackSlope(trackId: string | null): void;
   startDrawingTrack(): void;
   openRecording(): void;
