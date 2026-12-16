@@ -1,0 +1,69 @@
+name: Build run and lift tiles
+
+# Rebuilds the ski run and lift tiles from OpenStreetMap, the way
+# openskimap.org does, and stores them in the "tiles-latest" release.
+# The deploy workflow serves them from the site, because
+# tiles.openskimap.org only answers requests from openskimap.org.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bbox:
+        description: "Area as [west, south, east, north]"
+        default: "[15.2, 50.6, 16.0, 50.9]"
+      deploy:
+        description: "Deploy the site when the tiles are ready"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the data processor
+        uses: actions/checkout@v7
+        with:
+          repository: russellporter/openskidata-processor
+          ref: cb45580e85b92acfe7aa07fbebbb02b7121bc12f
+          path: processor
+      - name: Build the processor image
+        run: docker build -t openskidata-processor processor
+      - name: Make the tiles
+        env:
+          BBOX: ${{ inputs.bbox }}
+        run: |
+          mkdir data
+          docker run --rm -v "$PWD/data:/app/data" \
+            -e BBOX="$BBOX" -e GENERATE_TILES=1 \
+            -e ELEVATION_SERVER_URL="https://tiles.mapterhorn.com/{z}/{x}/{y}.webp" \
+            -e ELEVATION_SERVER_TYPE=tile -e ELEVATION_SERVER_TILE_ENCODING=terrarium \
+            -e ELEVATION_SERVER_ZOOM="14,12" -e ELEVATION_TILE_SIZE=512 \
+            openskidata-processor
+      - name: Unpack into z/x/y.pbf files
+        run: |
+          sudo chown -R "$USER" data
+          python3 scripts/unpack-mbtiles.py data/openskimap.mbtiles tiles
+          tar -czf tiles.tar.gz -C tiles .
+          ls -lh tiles.tar.gz
+      - name: Save as the tiles-latest release
+        env:
+          BBOX: ${{ inputs.bbox }}
+        run: |
+          NOTES="Area $BBOX, built $(date -u +%Y-%m-%d) from OpenStreetMap data (ODbL)."
+          if gh release view tiles-latest >/dev/null 2>&1; then
+            gh release edit tiles-latest --notes "$NOTES"
+          else
+            gh release create tiles-latest --title "Run and lift tiles" --notes "$NOTES"
+          fi
+          gh release upload tiles-latest tiles.tar.gz --clobber
+      - name: Deploy
+        if: ${{ inputs.deploy }}
+        run: gh workflow run deploy.yml --ref "${{ github.ref_name }}"

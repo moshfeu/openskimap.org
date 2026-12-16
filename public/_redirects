@@ -1,0 +1,2 @@
+# Links to a trace open the app, which reads the trace itself
+/trace/*  /index.html  200

@@ -1,0 +1,7 @@
+/openskimap/*
+  Content-Type: application/x-protobuf
+  Content-Encoding: gzip
+  Cache-Control: public, max-age=3600
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
