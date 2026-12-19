@@ -344,7 +344,10 @@ export class Map {
   };
 
   flyToZoom = (center: maplibregl.LngLatLike, zoom: number) => {
-    this.map.flyTo({ center: center, zoom: zoom });
+    // Wait for the map, or the initial camera jump overrides the flight
+    this.waitForMapLoaded(() => {
+      this.map.flyTo({ center: center, zoom: zoom });
+    });
   };
 
   jumpToCamera = (camera: CameraTarget) => {

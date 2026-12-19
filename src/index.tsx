@@ -234,8 +234,6 @@ function initialize() {
       );
     }
   }
-  void openTraceFromLink();
-
   // Back from signing in on openstreetmap.org: show the layers modal again,
   // where the publish buttons are
   finishOsmLogin()
@@ -293,6 +291,9 @@ function initialize() {
   if (recorder.hasData) {
     store.openRecording();
   }
+
+  // Only now: opening a trace that is already saved uses the map at once
+  void openTraceFromLink();
 
   function update(state: State, changes: StateChanges) {
     updateURL({
