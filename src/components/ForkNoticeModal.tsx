@@ -17,6 +17,7 @@ import {
 } from "./ForkNoticeStorage";
 
 const ORIGINAL_PROJECT_URL = "https://openskimap.org";
+const FORK_REPOSITORY_URL = "https://github.com/moshfeu/openskimap.org";
 
 export const ForkNoticeModal: React.FunctionComponent<{
   preference?: ForkNoticePreference;
@@ -38,6 +39,14 @@ export const ForkNoticeModal: React.FunctionComponent<{
         <Typography gutterBottom>
           This is an unofficial fork of OpenSkiMap. It is not run by the
           original authors.
+        </Typography>
+        <Typography gutterBottom>
+          This site only includes data for Špindlerův Mlýn. To use the code for
+          other areas, clone the{" "}
+          <Link href={FORK_REPOSITORY_URL} target="_blank" rel="noopener">
+            repository
+          </Link>{" "}
+          and deploy your own instance.
         </Typography>
         <Typography>
           Original project:{" "}
