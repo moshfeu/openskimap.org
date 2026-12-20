@@ -432,6 +432,10 @@ export default class StateReducer implements EventBus {
     this.update({ terrainInspectorEnabled: enabled });
   };
 
+  setPhotosEnabled = (enabled: boolean) => {
+    this.update({ photosEnabled: enabled });
+  };
+
   setTerrainExaggeration = (exaggeration: number) => {
     this.update({ terrainExaggeration: exaggeration });
   };

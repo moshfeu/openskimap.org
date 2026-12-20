@@ -12,6 +12,7 @@ import {
 import {
   Box,
   Button,
+  Checkbox,
   Dialog,
   FormControlLabel,
   FormGroup,
@@ -88,6 +89,7 @@ export interface LayersModalProps {
   currentMapStyle: MapStyle;
   currentMapStyleOverlay: MapStyleOverlay | null;
   snowcast: boolean;
+  photosEnabled: boolean;
   tracks: Track[];
   sunExposureDate: Date;
   mapFilters: MapFilters;
@@ -491,6 +493,26 @@ ${track.coordinates.map(([lon, lat]) => `      <trkpt lat="${lat}" lon="${lon}">
                     />
                   </Box>
                 )}
+
+              <FormControlLabel
+                sx={{ mt: 2, pl: 1 }}
+                control={
+                  <Checkbox
+                    checked={props.photosEnabled}
+                    onChange={(event) =>
+                      props.eventBus.setPhotosEnabled(event.target.checked)
+                    }
+                  />
+                }
+                label={
+                  <Box sx={{ py: 0.5 }}>
+                    <Typography sx={{ fontWeight: 600 }}>Photos</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Where people shared photos on Panoramax (CC BY-SA)
+                    </Typography>
+                  </Box>
+                }
+              />
             </Box>
           </Box>
         </Box>
