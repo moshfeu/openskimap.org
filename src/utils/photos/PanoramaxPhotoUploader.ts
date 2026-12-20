@@ -1,6 +1,6 @@
 import { PANORAMAX_URL } from "../../Config";
 import { PanoramaxToken } from "./PanoramaxAuth";
-import { PhotoUpload, PhotoUploader, UploadedPhoto } from "./Photo";
+import { PhotoTag, PhotoUpload, PhotoUploader, UploadedPhoto } from "./Photo";
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_ATTEMPTS = 60;
@@ -12,11 +12,23 @@ export interface TokenProvider {
 }
 
 // Sends a photo to a Panoramax server as an upload set with one file.
+export interface PanoramaxPhotoUploaderOptions {
+  baseUrl?: string;
+  // Put on the upload, so the photo can be found again
+  tag?: PhotoTag;
+}
+
 export class PanoramaxPhotoUploader implements PhotoUploader {
+  private readonly baseUrl: string;
+  private readonly tag?: PhotoTag;
+
   constructor(
     private readonly tokens: TokenProvider,
-    private readonly baseUrl: string = PANORAMAX_URL,
-  ) {}
+    options: PanoramaxPhotoUploaderOptions = {},
+  ) {
+    this.baseUrl = options.baseUrl ?? PANORAMAX_URL;
+    this.tag = options.tag;
+  }
 
   async upload(photo: PhotoUpload): Promise<UploadedPhoto> {
     const token = await this.tokens.getToken();
@@ -36,6 +48,7 @@ export class PanoramaxPhotoUploader implements PhotoUploader {
       visibility: "anyone",
       no_split: true,
       estimated_nb_files: 1,
+      ...(this.tag && { semantics: [this.tag] }),
     });
     return ((await response.json()) as { id: string }).id;
   }
