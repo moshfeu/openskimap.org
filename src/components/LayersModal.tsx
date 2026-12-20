@@ -508,7 +508,7 @@ ${track.coordinates.map(([lon, lat]) => `      <trkpt lat="${lat}" lon="${lon}">
                   <Box sx={{ py: 0.5 }}>
                     <Typography sx={{ fontWeight: 600 }}>Photos</Typography>
                     <Typography variant="body2" color="text.secondary">
-                      Where people shared photos on Panoramax (CC BY-SA)
+                      Photos shared from this app (CC BY-SA)
                     </Typography>
                   </Box>
                 }

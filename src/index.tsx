@@ -30,6 +30,8 @@ import { finishOsmLogin } from "./utils/OsmAuth";
 import { loadOsmTrace, traceIdFromPath, traceTrackId } from "./utils/OsmTrace";
 import { RecordingControls } from "./components/RecordingControls";
 import { PhotoOverlay } from "./components/PhotoOverlay";
+import { APP_PHOTO_TAG } from "./utils/photos/AppPhotoTag";
+import { PanoramaxPhotoSource } from "./utils/photos/PanoramaxPhotoSource";
 import { RecordingLine } from "./components/RecordingLine";
 import "./registerServiceWorker";
 
@@ -284,7 +286,10 @@ function initialize() {
   // Store map reference for use in update function
   mapInstance = map;
 
-  photoOverlay = new PhotoOverlay(map.getMaplibreMap());
+  photoOverlay = new PhotoOverlay(
+    map.getMaplibreMap(),
+    new PanoramaxPhotoSource({ tag: APP_PHOTO_TAG }),
+  );
   if (store._state.photosEnabled) photoOverlay.show();
 
   // Live line of the recording
