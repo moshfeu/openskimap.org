@@ -23,6 +23,12 @@ export interface Photo {
 // [west, south, east, north]
 export type BoundingBox = [number, number, number, number];
 
+// A key and value kept with a photo, used to find photos again
+export interface PhotoTag {
+  key: string;
+  value: string;
+}
+
 export interface PhotoSource {
   search(bbox: BoundingBox, limit?: number): Promise<Photo[]>;
   get(id: string): Promise<Photo | null>;

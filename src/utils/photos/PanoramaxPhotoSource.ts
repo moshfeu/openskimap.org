@@ -1,5 +1,5 @@
 import { PANORAMAX_URL } from "../../Config";
-import { BoundingBox, Photo, PhotoSource } from "./Photo";
+import { BoundingBox, Photo, PhotoSource, PhotoTag } from "./Photo";
 
 interface StacAsset {
   href: string;
@@ -41,15 +41,30 @@ export function toPhoto(feature: StacFeature, baseUrl: string): Photo {
   };
 }
 
+export interface PanoramaxPhotoSourceOptions {
+  baseUrl?: string;
+  // When set, only photos with this tag are found
+  tag?: PhotoTag;
+}
+
 // Reads photos from a Panoramax server. Needs no sign-in.
 export class PanoramaxPhotoSource implements PhotoSource {
-  constructor(private readonly baseUrl: string = PANORAMAX_URL) {}
+  private readonly baseUrl: string;
+  private readonly tag?: PhotoTag;
+
+  constructor(options: PanoramaxPhotoSourceOptions = {}) {
+    this.baseUrl = options.baseUrl ?? PANORAMAX_URL;
+    this.tag = options.tag;
+  }
 
   async search(bbox: BoundingBox, limit = 100): Promise<Photo[]> {
     const query = new URLSearchParams({
       bbox: bbox.join(","),
       limit: String(limit),
     });
+    if (this.tag) {
+      query.set("filter", `"semantics.${this.tag.key}"='${this.tag.value}'`);
+    }
     const result = await this.fetchFeatures(`/api/search?${query}`);
     return result.map((feature) => toPhoto(feature, this.baseUrl));
   }
