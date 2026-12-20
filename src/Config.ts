@@ -22,3 +22,9 @@ export const OSM_CLIENT_ID: string | undefined = import.meta.env
 // it, only the owner of a trace can open it, after signing in.
 export const OSM_TRACE_URL: string | undefined = import.meta.env
   .VITE_OSM_TRACE_URL;
+
+// The Panoramax server that photos are read from and uploaded to, with no
+// slash at the end. Panoramax is an open photo map; each server can be used
+// with a free account.
+export const PANORAMAX_URL: string =
+  import.meta.env.VITE_PANORAMAX_URL ?? "https://panoramax.openstreetmap.fr";
