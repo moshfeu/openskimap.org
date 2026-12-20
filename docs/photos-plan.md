@@ -40,7 +40,7 @@ Tested against the OSM-FR instance, `https://panoramax.openstreetmap.fr`, and th
 Small steps, each can be released alone. Each step is one pull request.
 
 1. **Panoramax client** (`src/utils/Panoramax.ts`). Only talks to the API: search by bounding box, read a photo, create a token, upload. No UI code. The instance address is a setting, so another instance can be used.
-2. **Photo layer on the map** (read only). A new overlay in the layers modal, using the vector tiles, drawn as small camera dots. Works like the other overlays in `MapStyle.ts`. It is off by default.
+2. **Photo layer on the map** (read only). A switch in the layers modal, off by default. It shows only photos uploaded from this app, so it does not show all of Panoramax. Every upload gets the tag `app=openskimap` (a Panoramax semantic tag), and the map asks Panoramax for photos in the visible area with that tag (`/api/search` with a `filter`). The vector tiles cannot be filtered by tag, so they are not used. The test photo was tagged by hand (`PATCH /api/collections/{id}`).
 3. **Photo viewer.** Tap a dot to see the photo in a card: `sd` image, date, author, licence link, and a link to open the photo on Panoramax. Uses the same card style as the ski run info.
 4. **Photos at stations.** When a lift station or ski area is selected, show the nearest photos (within about 150 m) in its info card.
 5. **Upload.** A "Add a photo" action: pick the file, read the location, or pick the place on the map. Convert HEIC to JPEG. Sign in through the claim link. Show progress, then the new photo. Store the token in local storage. Add a "Sign out" button.
