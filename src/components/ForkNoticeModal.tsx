@@ -41,8 +41,8 @@ export const ForkNoticeModal: React.FunctionComponent<{
           original authors.
         </Typography>
         <Typography gutterBottom>
-          This site only includes data for Špindlerův Mlýn. To use the code for
-          other areas, clone the{" "}
+          This site's map includes only a few paths. To use the code for other
+          areas, clone the{" "}
           <Link href={FORK_REPOSITORY_URL} target="_blank" rel="noopener">
             repository
           </Link>{" "}
