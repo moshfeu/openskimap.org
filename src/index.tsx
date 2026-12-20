@@ -5,6 +5,7 @@ import { lazy, Suspense } from "react";
 import * as ReactDOM from "react-dom/client";
 import { AboutModal } from "./components/AboutModal";
 import { editMap } from "./components/ExternalURLOpener";
+import { ForkNoticeModal } from "./components/ForkNoticeModal";
 import { GpxDropZone } from "./components/GpxDropZone";
 import { LayersControl } from "./components/LayersControl";
 import { LayersModal } from "./components/LayersModal";
@@ -42,6 +43,11 @@ function initialize() {
   const sidebarRoot = ReactDOM.createRoot(document.getElementById("sidebar")!);
   const aboutRoot = ReactDOM.createRoot(
     document.getElementById("about-modal")!,
+  );
+  ReactDOM.createRoot(document.getElementById("fork-notice-modal")!).render(
+    <Themed>
+      <ForkNoticeModal />
+    </Themed>,
   );
   const legalRoot = ReactDOM.createRoot(
     document.getElementById("legal-modal")!,
