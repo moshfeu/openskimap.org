@@ -1,18 +1,20 @@
 import { debounce } from "throttle-debounce";
 import * as maplibregl from "maplibre-gl";
 import { PANORAMAX_URL } from "../Config";
-import { BoundingBox, PhotoSource } from "../utils/photos/Photo";
+import { BoundingBox, PhotoLocationSource } from "../utils/photos/Photo";
 
 const SOURCE_ID = "photo-overlay-source";
 const LAYER_ID = "photo-overlay-photos";
 const REFRESH_DELAY_MS = 300;
-const MAX_PHOTOS = 1000;
+const MAX_PHOTOS = 100;
+// Zoomed out further than this, the area is too large to ask for photos
+const MIN_ZOOM = 9;
 
 const COLOR = "#FF6F00";
 
 // Draws a dot for each photo of the given source in the area on screen. The
 // source decides which photos there are; this class only draws and does not
-// know where they come from.
+// know where they come from. Nothing is asked for when zoomed far out.
 export class PhotoOverlay {
   private visible = false;
   private photos: GeoJSON.FeatureCollection<GeoJSON.Point> = {
@@ -26,7 +28,7 @@ export class PhotoOverlay {
 
   constructor(
     private readonly map: maplibregl.Map,
-    private readonly source: PhotoSource,
+    private readonly source: PhotoLocationSource,
     private readonly attribution: string = `<a href="${PANORAMAX_URL}" target="_blank">Panoramax</a> photos, CC BY-SA 4.0`,
   ) {
     // Style changes remove custom layers; add them back
@@ -52,6 +54,12 @@ export class PhotoOverlay {
   }
 
   private async refresh(): Promise<void> {
+    if (this.map.getZoom() < MIN_ZOOM) {
+      this.requestId++;
+      this.photos = { type: "FeatureCollection", features: [] };
+      this.update();
+      return;
+    }
     const bounds = this.map.getBounds();
     const bbox: BoundingBox = [
       bounds.getWest(),
@@ -62,7 +70,7 @@ export class PhotoOverlay {
     // An answer to an older request must not replace a newer one
     const requestId = ++this.requestId;
     try {
-      const photos = await this.source.search(bbox, MAX_PHOTOS);
+      const photos = await this.source.searchLocations(bbox, MAX_PHOTOS);
       if (requestId !== this.requestId || !this.visible) return;
       this.photos = {
         type: "FeatureCollection",

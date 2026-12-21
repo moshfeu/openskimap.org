@@ -1,5 +1,12 @@
 import { PANORAMAX_URL } from "../../Config";
-import { BoundingBox, Photo, PhotoSource, PhotoTag } from "./Photo";
+import {
+  BoundingBox,
+  Photo,
+  PhotoLocation,
+  PhotoLocationSource,
+  PhotoSource,
+  PhotoTag,
+} from "./Photo";
 
 interface StacAsset {
   href: string;
@@ -48,7 +55,7 @@ export interface PanoramaxPhotoSourceOptions {
 }
 
 // Reads photos from a Panoramax server. Needs no sign-in.
-export class PanoramaxPhotoSource implements PhotoSource {
+export class PanoramaxPhotoSource implements PhotoSource, PhotoLocationSource {
   private readonly baseUrl: string;
   private readonly tag?: PhotoTag;
 
@@ -67,6 +74,15 @@ export class PanoramaxPhotoSource implements PhotoSource {
     }
     const result = await this.fetchFeatures(`/api/search?${query}`);
     return result.map((feature) => toPhoto(feature, this.baseUrl));
+  }
+
+  // Panoramax has no short answer, so this is a full search and the places
+  // are taken from it.
+  async searchLocations(
+    bbox: BoundingBox,
+    limit?: number,
+  ): Promise<PhotoLocation[]> {
+    return this.search(bbox, limit);
   }
 
   async get(id: string): Promise<Photo | null> {

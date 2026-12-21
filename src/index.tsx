@@ -30,8 +30,10 @@ import { finishOsmLogin } from "./utils/OsmAuth";
 import { loadOsmTrace, traceIdFromPath, traceTrackId } from "./utils/OsmTrace";
 import { RecordingControls } from "./components/RecordingControls";
 import { PhotoOverlay } from "./components/PhotoOverlay";
+import { PHOTOS_URL } from "./Config";
 import { APP_PHOTO_TAG } from "./utils/photos/AppPhotoTag";
 import { PanoramaxPhotoSource } from "./utils/photos/PanoramaxPhotoSource";
+import { ProxyPhotoLocationSource } from "./utils/photos/ProxyPhotoLocationSource";
 import { RecordingLine } from "./components/RecordingLine";
 import "./registerServiceWorker";
 
@@ -288,7 +290,9 @@ function initialize() {
 
   photoOverlay = new PhotoOverlay(
     map.getMaplibreMap(),
-    new PanoramaxPhotoSource({ tag: APP_PHOTO_TAG }),
+    PHOTOS_URL
+      ? new ProxyPhotoLocationSource(PHOTOS_URL)
+      : new PanoramaxPhotoSource({ tag: APP_PHOTO_TAG }),
   );
   if (store._state.photosEnabled) photoOverlay.show();
 

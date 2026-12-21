@@ -17,5 +17,6 @@
 [build.environment]
   VITE_OPENSKIMAP_TILES_URL = "/openskimap/{z}/{x}/{y}.pbf"
   VITE_OSM_TRACE_URL = "/api/osm-trace/{id}"
+  VITE_PHOTOS_URL = "/api/photos"
   # Public OpenStreetMap OAuth client ID (no secret)
   VITE_OSM_CLIENT_ID = "gr0CrdQDNw6BXQF07-uadAHQCr5d6zAJnaULGtIghTs"
