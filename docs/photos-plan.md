@@ -40,7 +40,11 @@ Tested against the OSM-FR instance, `https://panoramax.openstreetmap.fr`, and th
 Small steps, each can be released alone. Each step is one pull request.
 
 1. **Panoramax client** (`src/utils/Panoramax.ts`). Only talks to the API: search by bounding box, read a photo, create a token, upload. No UI code. The instance address is a setting, so another instance can be used.
-2. **Photo layer on the map** (read only). A switch in the layers modal, off by default. It shows only photos uploaded from this app, so it does not show all of Panoramax. Every upload gets the tag `app=openskimap` (a Panoramax semantic tag), and the map asks Panoramax for photos in the visible area with that tag (`/api/search` with a `filter`). The vector tiles cannot be filtered by tag, so they are not used. The test photo was tagged by hand (`PATCH /api/collections/{id}`).
+2. **Photo layer on the map** (read only). A switch in the layers modal, off by default. It shows only photos uploaded from this app, so it does not show all of Panoramax.
+   - Every upload gets the tag `app=openskimap` (a Panoramax semantic tag). The vector tiles cannot be filtered by tag, so the map uses `/api/search` with a `filter` instead. The test photo was tagged by hand (`PATCH /api/collections/{id}`).
+   - Panoramax sends about 5 KB of text per photo (1.6 KB compressed). The map needs only the id and the place, so a small Netlify function (`netlify/functions/photos.mjs`, at `/api/photos`) asks Panoramax, keeps `id`, `lon` and `lat`, and sends that. It moves the area to a grid and sends cache headers (5 minutes), so repeated views share one answer and Panoramax is asked rarely. It identifies itself in the `User-Agent`.
+   - At most 100 photos are asked for, and nothing is asked below zoom 9. If a resort has more than 100, zooming in shows the rest. (Panoramax returns the most recently updated first.)
+   - Without the function (`VITE_PHOTOS_URL` unset), the app asks Panoramax directly, with more data per photo.
 3. **Photo viewer.** Tap a dot to see the photo in a card: `sd` image, date, author, licence link, and a link to open the photo on Panoramax. Uses the same card style as the ski run info.
 4. **Photos at stations.** When a lift station or ski area is selected, show the nearest photos (within about 150 m) in its info card.
 5. **Upload.** A "Add a photo" action: pick the file, read the location, or pick the place on the map. Convert HEIC to JPEG. Sign in through the claim link. Show progress, then the new photo. Store the token in local storage. Add a "Sign out" button.
@@ -53,8 +57,15 @@ Small steps, each can be released alone. Each step is one pull request.
 - The uploader depends on a `PhotoUploader` interface in the same way.
 - New overlays are added to the list of overlays, without changing the code that draws the others.
 
+## Terms of use (OSM-FR, read 2026-12-21)
+
+- Anyone can view, download and use the content without an account. Uploading is allowed "via any software connected to the API", with an OSM login, and the user accepts the terms when they claim the token.
+- Photos are CC BY-SA 4.0. Show the author and the licence on each photo. Metadata and tags are Licence Ouverte 2.0 and CC BY 4.0, so the function may cache them. It sends metadata and links only, never copies of the pictures.
+- The uploader is responsible for what they upload, and the app should say so before uploading. Panoramax blurs faces and plates automatically.
+- No rate limits are written down, and the service can change "without notice". Cache and ask for little.
+- To do before a wider release: write to `panoramax@panoramax.fr` to say that the app adds its own tag and caches the lists.
+
 ## Open questions
 
-- Is the OSM-FR instance fine with uploads from our app? Check their terms, and consider a contact address in requests.
 - Which photos should show at a station: nearest only, or a few?
-- Should the photo layer show a count at low zoom? The tiles already group points.
+- If the app gets many photos, move from the search to our own small list of places, or ask Panoramax for tags in tiles.
