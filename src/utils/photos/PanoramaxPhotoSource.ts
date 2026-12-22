@@ -22,6 +22,24 @@ interface StacFeatureCollection {
   features: StacFeature[];
 }
 
+// A CQL2 filter for photos with the tag. Quotes in the key or value are
+// doubled, so they cannot end the text early.
+function tagFilter(tag: PhotoTag): string {
+  const key = tag.key.replace(/"/g, '""');
+  const value = tag.value.replace(/'/g, "''");
+  return `"semantics.${key}"='${value}'`;
+}
+
+// A photo that is still being prepared can lack its image links
+function isComplete(feature: StacFeature): boolean {
+  return Boolean(
+    feature.geometry?.coordinates &&
+    feature.assets?.thumb &&
+    feature.assets?.sd &&
+    feature.assets?.hd,
+  );
+}
+
 export function toPhoto(feature: StacFeature, baseUrl: string): Photo {
   const [longitude, latitude] = feature.geometry.coordinates;
   const { properties } = feature;
@@ -63,7 +81,7 @@ export class PanoramaxPhotoSource implements PhotoSource {
       limit: String(limit),
     });
     if (this.tag) {
-      query.set("filter", `"semantics.${this.tag.key}"='${this.tag.value}'`);
+      query.set("filter", tagFilter(this.tag));
     }
     const result = await this.fetchFeatures(`/api/search?${query}`);
     return result.map((feature) => toPhoto(feature, this.baseUrl));
@@ -81,6 +99,6 @@ export class PanoramaxPhotoSource implements PhotoSource {
       throw new Error(`Panoramax did not answer (${response.status}).`);
     }
     const body = (await response.json()) as StacFeatureCollection;
-    return body.features;
+    return body.features.filter(isComplete);
   }
 }
