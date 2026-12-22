@@ -48,12 +48,15 @@ export class PhotoOverlay {
 
   hide(): void {
     this.visible = false;
+    this.refreshSoon.cancel({ upcomingOnly: false });
     this.requestId++;
+    this.photos = { type: "FeatureCollection", features: [] };
     if (this.map.getLayer(LAYER_ID)) this.map.removeLayer(LAYER_ID);
     if (this.map.getSource(SOURCE_ID)) this.map.removeSource(SOURCE_ID);
   }
 
   private async refresh(): Promise<void> {
+    if (!this.visible) return;
     if (this.map.getZoom() < MIN_ZOOM) {
       this.requestId++;
       this.photos = { type: "FeatureCollection", features: [] };

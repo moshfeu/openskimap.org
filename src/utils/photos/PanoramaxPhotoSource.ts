@@ -29,6 +29,28 @@ interface StacFeatureCollection {
   features: StacFeature[];
 }
 
+// Panoramax's filter language has no way to escape a quote, so a tag can only
+// use plain characters. Anything else is refused, not sent.
+const SAFE_TAG_TEXT = /^[A-Za-z0-9_.-]+$/;
+
+// A CQL2 filter for photos with the tag
+function tagFilter(tag: PhotoTag): string {
+  if (!SAFE_TAG_TEXT.test(tag.key) || !SAFE_TAG_TEXT.test(tag.value)) {
+    throw new Error("A photo tag can only have letters, digits, _, . and -.");
+  }
+  return `"semantics.${tag.key}"='${tag.value}'`;
+}
+
+// A photo that is still being prepared can lack its image links
+function isComplete(feature: StacFeature): boolean {
+  return Boolean(
+    feature.geometry?.coordinates &&
+    feature.assets?.thumb &&
+    feature.assets?.sd &&
+    feature.assets?.hd,
+  );
+}
+
 export function toPhoto(feature: StacFeature, baseUrl: string): Photo {
   const [longitude, latitude] = feature.geometry.coordinates;
   const { properties } = feature;
@@ -62,6 +84,8 @@ export class PanoramaxPhotoSource implements PhotoSource, PhotoLocationSource {
   constructor(options: PanoramaxPhotoSourceOptions = {}) {
     this.baseUrl = options.baseUrl ?? PANORAMAX_URL;
     this.tag = options.tag;
+    // Fail now, not on the first search
+    if (this.tag) tagFilter(this.tag);
   }
 
   async search(bbox: BoundingBox, limit = 100): Promise<Photo[]> {
@@ -70,7 +94,7 @@ export class PanoramaxPhotoSource implements PhotoSource, PhotoLocationSource {
       limit: String(limit),
     });
     if (this.tag) {
-      query.set("filter", `"semantics.${this.tag.key}"='${this.tag.value}'`);
+      query.set("filter", tagFilter(this.tag));
     }
     const result = await this.fetchFeatures(`/api/search?${query}`);
     return result.map((feature) => toPhoto(feature, this.baseUrl));
@@ -97,6 +121,6 @@ export class PanoramaxPhotoSource implements PhotoSource, PhotoLocationSource {
       throw new Error(`Panoramax did not answer (${response.status}).`);
     }
     const body = (await response.json()) as StacFeatureCollection;
-    return body.features;
+    return body.features.filter(isComplete);
   }
 }

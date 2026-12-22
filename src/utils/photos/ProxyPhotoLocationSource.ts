@@ -1,4 +1,5 @@
 import { BoundingBox, PhotoLocation, PhotoLocationSource } from "./Photo";
+import { snapBoundingBox } from "./snapBoundingBox";
 
 interface ProxyPhoto {
   id: string;
@@ -16,7 +17,8 @@ export class ProxyPhotoLocationSource implements PhotoLocationSource {
     limit = 100,
   ): Promise<PhotoLocation[]> {
     const query = new URLSearchParams({
-      bbox: bbox.join(","),
+      // The same area gives the same address, so the cache can answer
+      bbox: snapBoundingBox(bbox).join(","),
       limit: String(limit),
     });
     const response = await fetch(`${this.url}?${query}`);

@@ -33,10 +33,27 @@ export class PanoramaxPhotoUploader implements PhotoUploader {
   async upload(photo: PhotoUpload): Promise<UploadedPhoto> {
     const token = await this.tokens.getToken();
     const setId = await this.createUploadSet(token, photo.title);
-    const photoId = await this.addFile(token, setId, photo);
-    await this.post(token, `/api/upload_sets/${setId}/complete`);
-    await this.waitUntilReady(token, setId);
-    return { id: photoId };
+    try {
+      const photoId = await this.addFile(token, setId, photo);
+      await this.post(token, `/api/upload_sets/${setId}/complete`);
+      await this.waitUntilReady(token, setId);
+      return { id: photoId };
+    } catch (error) {
+      await this.discard(token, setId);
+      throw error;
+    }
+  }
+
+  // Removes an upload that did not finish, so a retry does not leave a copy
+  private async discard(token: PanoramaxToken, setId: string): Promise<void> {
+    try {
+      await fetch(`${this.baseUrl}/api/upload_sets/${setId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token.secret}` },
+      });
+    } catch {
+      // The original error is the one to show
+    }
   }
 
   private async createUploadSet(
@@ -88,14 +105,23 @@ export class PanoramaxPhotoUploader implements PhotoUploader {
         throw new Error(`Panoramax did not answer (${response.status}).`);
       }
       const status = (await response.json()) as {
-        dispatched: boolean;
-        items_status: { broken: number; rejected: number };
+        dispatched?: boolean;
+        items_status?: {
+          broken?: number;
+          rejected?: number;
+          preparing?: number;
+          not_processed?: number;
+        };
       };
-      const { broken, rejected } = status.items_status;
-      if (broken > 0 || rejected > 0) {
+      const items = status.items_status ?? {};
+      if ((items.broken ?? 0) > 0 || (items.rejected ?? 0) > 0) {
         throw new Error("Panoramax could not use the photo.");
       }
-      if (status.dispatched) return;
+      // Ready when the pictures are prepared (blurred and resized), not only
+      // when the set is dispatched
+      const prepared =
+        (items.preparing ?? 0) === 0 && (items.not_processed ?? 0) === 0;
+      if (status.dispatched && prepared) return;
       await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
     }
     throw new Error("Panoramax is taking too long to prepare the photo.");
