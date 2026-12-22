@@ -22,12 +22,16 @@ interface StacFeatureCollection {
   features: StacFeature[];
 }
 
-// A CQL2 filter for photos with the tag. Quotes in the key or value are
-// doubled, so they cannot end the text early.
+// Panoramax's filter language has no way to escape a quote, so a tag can only
+// use plain characters. Anything else is refused, not sent.
+const SAFE_TAG_TEXT = /^[A-Za-z0-9_.-]+$/;
+
+// A CQL2 filter for photos with the tag
 function tagFilter(tag: PhotoTag): string {
-  const key = tag.key.replace(/"/g, '""');
-  const value = tag.value.replace(/'/g, "''");
-  return `"semantics.${key}"='${value}'`;
+  if (!SAFE_TAG_TEXT.test(tag.key) || !SAFE_TAG_TEXT.test(tag.value)) {
+    throw new Error("A photo tag can only have letters, digits, _, . and -.");
+  }
+  return `"semantics.${tag.key}"='${tag.value}'`;
 }
 
 // A photo that is still being prepared can lack its image links
@@ -73,6 +77,8 @@ export class PanoramaxPhotoSource implements PhotoSource {
   constructor(options: PanoramaxPhotoSourceOptions = {}) {
     this.baseUrl = options.baseUrl ?? PANORAMAX_URL;
     this.tag = options.tag;
+    // Fail now, not on the first search
+    if (this.tag) tagFilter(this.tag);
   }
 
   async search(bbox: BoundingBox, limit = 100): Promise<Photo[]> {
