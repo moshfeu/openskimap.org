@@ -6,8 +6,9 @@
 // The app snaps the area to a grid before asking (src/utils/photos/
 // snapBoundingBox.ts), so nearby views have the same address and share one
 // cached answer. Set PANORAMAX_URL to the same server as VITE_PANORAMAX_URL.
-const PANORAMAX_URL =
-  process.env.PANORAMAX_URL ?? "https://panoramax.openstreetmap.fr";
+const PANORAMAX_URL = (
+  process.env.PANORAMAX_URL || "https://panoramax.openstreetmap.fr"
+).replace(/\/+$/, "");
 // The same tag the app puts on its uploads (src/utils/photos/AppPhotoTag.ts)
 const TAG_FILTER = `"semantics.app"='openskimap'`;
 const MAX_LIMIT = 100;
@@ -52,6 +53,7 @@ export default async (request) => {
       return new Response("Panoramax did not answer", { status: 502 });
     }
     ({ features } = await upstream.json());
+    if (!Array.isArray(features)) throw new Error("No features");
   } catch {
     return new Response("Panoramax did not answer", { status: 502 });
   }

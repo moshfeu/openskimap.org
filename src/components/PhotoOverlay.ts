@@ -48,7 +48,8 @@ export class PhotoOverlay {
 
   hide(): void {
     this.visible = false;
-    this.refreshSoon.cancel({ upcomingOnly: false });
+    // Only the waiting call is dropped; later moves must still refresh
+    this.refreshSoon.cancel({ upcomingOnly: true });
     this.requestId++;
     this.photos = { type: "FeatureCollection", features: [] };
     if (this.map.getLayer(LAYER_ID)) this.map.removeLayer(LAYER_ID);
