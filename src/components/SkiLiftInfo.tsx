@@ -18,12 +18,14 @@ import { StatusIcon } from "./StatusIcon";
 import * as UnitHelpers from "./utils/UnitHelpers";
 import { formattedSlope } from "./utils/formattedSlope";
 
-export const SkiLiftInfo: React.FunctionComponent<{
-  eventBus: EventBus;
-  feature: LiftFeature;
-  unitSystem: UnitHelpers.UnitSystem;
-  width?: number;
-}> = (props) => {
+export const SkiLiftInfo: React.FunctionComponent<
+  React.PropsWithChildren<{
+    eventBus: EventBus;
+    feature: LiftFeature;
+    unitSystem: UnitHelpers.UnitSystem;
+    width?: number;
+  }>
+> = (props) => {
   const properties = props.feature.properties;
   const elevationData = React.useMemo(() => {
     return getLiftElevationData(props.feature);
@@ -143,6 +145,7 @@ export const SkiLiftInfo: React.FunctionComponent<{
           <span>Notes: {properties.description}</span>
         </Typography>
       )}
+      {props.children}
       {<SourceSummary sources={properties.sources} />}
     </ScrollableCard>
   );

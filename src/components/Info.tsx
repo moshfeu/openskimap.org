@@ -7,7 +7,7 @@ import {
 import * as maplibregl from "maplibre-gl";
 import * as React from "react";
 import EventBus from "./EventBus";
-import { MapFeature } from "./SelectedObject";
+import { FeatureDetails, MapFeature } from "./SelectedObject";
 import { SkiAreaInfo } from "./SkiAreaInfo";
 import { SkiLiftInfo } from "./SkiLiftInfo";
 import { SkiRunInfo } from "./SkiRunInfo";
@@ -20,8 +20,15 @@ export const Info: React.FunctionComponent<{
   eventBus: EventBus;
   unitSystem: UnitHelpers.UnitSystem;
   map: maplibregl.Map;
+  featureDetails?: FeatureDetails;
 }> = (props) => {
   const feature = props.feature;
+  // A new one for each object, so nothing is kept from the last one
+  const details = feature && (
+    <React.Fragment key={props.id}>
+      {props.featureDetails?.(feature)}
+    </React.Fragment>
+  );
 
   return (
     <>
@@ -31,7 +38,9 @@ export const Info: React.FunctionComponent<{
           eventBus={props.eventBus}
           unitSystem={props.unitSystem}
           width={props.width}
-        />
+        >
+          {details}
+        </SkiLiftInfo>
       )}
       {feature && feature.properties.type == FeatureType.Run && (
         <SkiRunInfo
@@ -48,7 +57,9 @@ export const Info: React.FunctionComponent<{
           eventBus={props.eventBus}
           unitSystem={props.unitSystem}
           width={props.width}
-        />
+        >
+          {details}
+        </SkiAreaInfo>
       )}
     </>
   );

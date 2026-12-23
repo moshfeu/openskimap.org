@@ -5,6 +5,7 @@ import { lazy, Suspense } from "react";
 import * as ReactDOM from "react-dom/client";
 import { AboutModal } from "./components/AboutModal";
 import { editMap } from "./components/ExternalURLOpener";
+import { FeaturePhotos } from "./components/FeaturePhotos";
 import { ForkNoticeModal } from "./components/ForkNoticeModal";
 import { GpxDropZone } from "./components/GpxDropZone";
 import { LayersControl } from "./components/LayersControl";
@@ -84,6 +85,8 @@ function initialize() {
   let photoOverlay: PhotoOverlay | null = null;
   // Details of a tapped photo; any photo can be read, not only this app's
   const photoSource = new PanoramaxPhotoSource();
+  // Lists of photos show only the ones from this app
+  const appPhotoSource = new PanoramaxPhotoSource({ tag: APP_PHOTO_TAG });
   const gpxDropZoneRoot = ReactDOM.createRoot(
     document.getElementById("gpx-drop-zone")!,
   );
@@ -276,7 +279,19 @@ function initialize() {
 
   const cameraPositionManager = new CameraPositionManager();
   const initialCamera = cameraPositionManager.getInitialPosition();
-  const map = new Map(initialCamera, "map", store, cameraPositionManager);
+  const map = new Map(
+    initialCamera,
+    "map",
+    store,
+    cameraPositionManager,
+    (feature) => (
+      <FeaturePhotos
+        feature={feature}
+        photoSource={appPhotoSource}
+        onSelect={store.showPhoto}
+      />
+    ),
+  );
 
   // Add layers control to map
   const layersControl = new LayersControl(store);
@@ -302,9 +317,7 @@ function initialize() {
 
   photoOverlay = new PhotoOverlay(
     map.getMaplibreMap(),
-    PHOTOS_URL
-      ? new ProxyPhotoLocationSource(PHOTOS_URL)
-      : new PanoramaxPhotoSource({ tag: APP_PHOTO_TAG }),
+    PHOTOS_URL ? new ProxyPhotoLocationSource(PHOTOS_URL) : appPhotoSource,
     {
       onSelect: (id) => {
         // While a track is drawn, a tap on a dot is a track point

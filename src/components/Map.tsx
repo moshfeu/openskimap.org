@@ -27,7 +27,7 @@ import { MapInteractionManager } from "./MapInteractionManager";
 import { getVisibleSkiAreasCount } from "./MapVisibilityUtils";
 import { registerSatelliteTileProtocol } from "./SatelliteTileProtocol";
 import { SearchBarControl } from "./SearchBarControl";
-import { SelectedObject } from "./SelectedObject";
+import { FeatureDetails, SelectedObject } from "./SelectedObject";
 import { panToZoomLevel } from "./SkiAreaInfo";
 import { SlopeTerrainRenderer } from "./SlopeTerrainRenderer";
 import { TerrainInspectorControl } from "./TerrainInspectorControl";
@@ -82,6 +82,7 @@ export class Map {
     containerID: string | HTMLElement,
     eventBus: EventBus,
     cameraPositionManager: CameraPositionManager,
+    private readonly featureDetails?: FeatureDetails,
   ) {
     this.cameraPositionManager = cameraPositionManager;
     this.eventBus = eventBus;
@@ -330,7 +331,11 @@ export class Map {
       selectedObject.feature &&
       selectedObject.showInfo
     ) {
-      this.infoControl = new InfoControl(selectedObject, this.eventBus);
+      this.infoControl = new InfoControl(
+        selectedObject,
+        this.eventBus,
+        this.featureDetails,
+      );
       this.map.addControl(this.infoControl);
     }
   };
