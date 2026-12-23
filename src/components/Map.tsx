@@ -1193,6 +1193,12 @@ export class Map {
     return this.map;
   };
 
+  setClickGuard = (
+    guard: ((point: maplibregl.Point) => boolean) | null,
+  ): void => {
+    this.interactionManager.setClickGuard(guard);
+  };
+
   setDrawingMode = (enabled: boolean): void => {
     this.drawingMode = enabled;
     this.interactionManager.setInteractionsEnabled(!enabled);
