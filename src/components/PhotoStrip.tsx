@@ -1,6 +1,7 @@
 import { Box, ButtonBase, Typography } from "@mui/material";
 import * as React from "react";
 import { Photo } from "../utils/photos/Photo";
+import { ExternalLink } from "./ExternalLink";
 
 // A titled row of small photos. It only draws what it is given.
 export const PhotoStrip: React.FunctionComponent<{
@@ -42,15 +43,28 @@ export const PhotoStrip: React.FunctionComponent<{
     </Box>
     {/* CC BY-SA asks for the author and licence wherever a photo is shown */}
     <Typography variant="caption" color="text.secondary">
-      {credit(photos)}
+      <Credit photos={photos} />
     </Typography>
   </Box>
 );
 
-function credit(photos: Photo[]): string {
-  const unique = (values: (string | null)[]) =>
-    [...new Set(values.filter(Boolean))].join(", ");
-  const authors = unique(photos.map((photo) => photo.author));
-  const licenses = unique(photos.map((photo) => photo.license));
-  return [authors && `By ${authors}`, licenses].filter(Boolean).join(" · ");
-}
+const Credit: React.FunctionComponent<{ photos: Photo[] }> = ({ photos }) => {
+  const authors = [...new Set(photos.map((photo) => photo.author))]
+    .filter(Boolean)
+    .join(", ");
+  // Each licence once, with its link
+  const licenses = [
+    ...new Map(photos.map((photo) => [photo.license, photo.licenseUrl])),
+  ];
+  return (
+    <>
+      {authors && `By ${authors}`}
+      {licenses.map(([license, url], index) => (
+        <React.Fragment key={license}>
+          {(authors || index > 0) && " · "}
+          <ExternalLink url={url}>{license}</ExternalLink>
+        </React.Fragment>
+      ))}
+    </>
+  );
+};

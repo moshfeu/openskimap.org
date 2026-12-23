@@ -47,7 +47,7 @@ Small steps, each can be released alone. Each step is one pull request.
    - Without the function (`VITE_PHOTOS_URL` unset), the app asks Panoramax directly, with more data per photo.
 3. **Photo viewer.** Tap a dot to see the photo in a card: `sd` image, date, author, licence link, and a link to open the photo on Panoramax. Done: it opens in a dialog (`PhotoCardModal`), not in the sidebar, so it works on a phone without hiding the map. A dot on top of a ski object takes the tap.
 4. **Photos at stations.** When a lift or ski area is selected, show up to 4 photos from this app in its info card; a tap opens the photo card. Done:
-   - Lift: the photos within 150 m of its stations, nearest first (the ends of the line when no station is known).
+   - Lift: the photos within 150 m of its stations, nearest first. The ends of its line count as stations too.
    - Ski area: its data is one point, so 150 m would find nothing. The card shows the newest photos inside the area the map shows when the ski area is selected. This is a rough rectangle and can include photos just outside the resort.
    - The cards ask Panoramax directly, once for each selected lift or ski area, also when the photo layer is off.
 5. **Upload.** A "Add a photo" action: pick the file, read the location, or pick the place on the map. Convert HEIC to JPEG. Sign in through the claim link. Show progress, then the new photo. Store the token in local storage. Add a "Sign out" button.

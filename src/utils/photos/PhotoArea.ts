@@ -20,6 +20,21 @@ const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 const metersPerDegreeLongitude = (latitude: number) =>
   METERS_PER_DEGREE * Math.cos(toRadians(latitude));
 
+// The position a distance away in a compass direction. A negative distance
+// goes the other way.
+export function movePosition(
+  [longitude, latitude]: Position,
+  bearing: number,
+  meters: number,
+): Position {
+  return [
+    longitude +
+      (meters * Math.sin(toRadians(bearing))) /
+        metersPerDegreeLongitude(latitude),
+    latitude + (meters * Math.cos(toRadians(bearing))) / METERS_PER_DEGREE,
+  ];
+}
+
 // Everything within the radius of one of the points, nearest first
 export function aroundPoints(
   points: Position[],
