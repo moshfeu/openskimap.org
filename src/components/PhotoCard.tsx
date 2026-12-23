@@ -12,12 +12,11 @@ function formattedDate(capturedAt: string): string | null {
   });
 }
 
-// The links come from another server, so only web addresses become links
+// The links come from another server, so only https addresses become links
 function isWebUrl(url: string | null): url is string {
   if (!url) return false;
   try {
-    const { protocol } = new URL(url);
-    return protocol === "https:" || protocol === "http:";
+    return new URL(url).protocol === "https:";
   } catch {
     return false;
   }
