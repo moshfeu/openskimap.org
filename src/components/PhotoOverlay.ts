@@ -12,6 +12,13 @@ const MIN_ZOOM = 9;
 
 const COLOR = "#FF6F00";
 
+export interface PhotoOverlayOptions {
+  // Shown in the map's attribution
+  attribution?: string;
+  // Called with the id of the photo that was tapped
+  onSelect?: (id: string) => void;
+}
+
 // Draws a dot for each photo of the given source in the area on screen. The
 // source decides which photos there are; this class only draws and does not
 // know where they come from. Nothing is asked for when zoomed far out.
@@ -26,11 +33,19 @@ export class PhotoOverlay {
     this.refresh(),
   );
 
+  private readonly attribution: string;
+  private readonly onSelect: ((id: string) => void) | undefined;
+
   constructor(
     private readonly map: maplibregl.Map,
     private readonly source: PhotoLocationSource,
-    private readonly attribution: string = `<a href="${PANORAMAX_URL}" target="_blank">Panoramax</a> photos, CC BY-SA 4.0`,
+    options: PhotoOverlayOptions = {},
   ) {
+    this.attribution =
+      options.attribution ??
+      `<a href="${PANORAMAX_URL}" target="_blank">Panoramax</a> photos, CC BY-SA 4.0`;
+    this.onSelect = options.onSelect;
+
     // Style changes remove custom layers; add them back
     this.map.on("styledata", () => {
       if (this.visible) this.addLayers();
@@ -38,6 +53,25 @@ export class PhotoOverlay {
     this.map.on("moveend", () => {
       if (this.visible) this.refreshSoon();
     });
+    // Delegated listeners stay when the layer is removed and added again
+    this.map.on("click", LAYER_ID, (event) => {
+      const id = event.features?.[0]?.properties?.id;
+      if (this.visible && typeof id === "string") this.onSelect?.(id);
+    });
+    this.map.on("mouseenter", LAYER_ID, () => {
+      this.map.getCanvas().style.cursor = "pointer";
+    });
+    this.map.on("mouseleave", LAYER_ID, () => {
+      this.map.getCanvas().style.cursor = "";
+    });
+  }
+
+  // True when a photo dot is drawn at this place on screen
+  hasPhotoAt(point: maplibregl.PointLike): boolean {
+    if (!this.visible || !this.map.getLayer(LAYER_ID)) return false;
+    return (
+      this.map.queryRenderedFeatures(point, { layers: [LAYER_ID] }).length > 0
+    );
   }
 
   show(): void {

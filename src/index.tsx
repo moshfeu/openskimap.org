@@ -30,6 +30,7 @@ import { TrackRecorder } from "./utils/TrackRecorder";
 import { finishOsmLogin } from "./utils/OsmAuth";
 import { loadOsmTrace, traceIdFromPath, traceTrackId } from "./utils/OsmTrace";
 import { RecordingControls } from "./components/RecordingControls";
+import { PhotoCardModal } from "./components/PhotoCardModal";
 import { PhotoOverlay } from "./components/PhotoOverlay";
 import { PHOTOS_URL } from "./Config";
 import { APP_PHOTO_TAG } from "./utils/photos/AppPhotoTag";
@@ -63,6 +64,9 @@ function initialize() {
   const layersRoot = ReactDOM.createRoot(
     document.getElementById("layers-modal")!,
   );
+  const photoCardRoot = ReactDOM.createRoot(
+    document.getElementById("photo-card-modal")!,
+  );
   const legendRoot = ReactDOM.createRoot(
     document.getElementById("legend-modal")!,
   );
@@ -78,6 +82,8 @@ function initialize() {
   const recorder = new TrackRecorder();
   let recordingLine: RecordingLine | null = null;
   let photoOverlay: PhotoOverlay | null = null;
+  // Details of a tapped photo; any photo can be read, not only this app's
+  const photoSource = new PanoramaxPhotoSource();
   const gpxDropZoneRoot = ReactDOM.createRoot(
     document.getElementById("gpx-drop-zone")!,
   );
@@ -299,7 +305,15 @@ function initialize() {
     PHOTOS_URL
       ? new ProxyPhotoLocationSource(PHOTOS_URL)
       : new PanoramaxPhotoSource({ tag: APP_PHOTO_TAG }),
+    {
+      onSelect: (id) => {
+        // While a track is drawn, a tap on a dot is a track point
+        if (!store._state.isDrawingTrack) store.showPhoto(id);
+      },
+    },
   );
+  // A photo dot on top of a ski object takes the tap
+  map.setClickGuard((point) => photoOverlay?.hasPhotoAt(point) ?? false);
   if (store._state.photosEnabled) photoOverlay.show();
 
   // Live line of the recording
@@ -388,6 +402,18 @@ function initialize() {
       sidebarRoot.render(
         <Themed>
           <Sidebar eventBus={store} open={state.sidebarOpen} />
+        </Themed>,
+      );
+    }
+
+    if (changes.selectedPhotoId !== undefined) {
+      photoCardRoot.render(
+        <Themed>
+          <PhotoCardModal
+            eventBus={store}
+            photoId={state.selectedPhotoId}
+            photoSource={photoSource}
+          />
         </Themed>,
       );
     }

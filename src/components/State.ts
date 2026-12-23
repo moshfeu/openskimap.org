@@ -40,6 +40,8 @@ export default interface State {
   terrainInspectorEnabled: boolean;
   terrainExaggeration: number;
   photosEnabled: boolean;
+  // The photo shown in the photo card, if any
+  selectedPhotoId: string | null;
 }
 
 export interface StateChanges {
@@ -73,6 +75,7 @@ export interface StateChanges {
   terrainInspectorEnabled?: boolean;
   terrainExaggeration?: number;
   photosEnabled?: boolean;
+  selectedPhotoId?: string | null;
   fallbackCamera?: CameraTarget | null;
 }
 
@@ -165,5 +168,6 @@ export function getInitialState(): State {
     terrainExaggeration:
       parseFloat(localStorage.getItem("terrainExaggeration") || "1") || 1,
     photosEnabled: localStorage.getItem("photosEnabled") === "true",
+    selectedPhotoId: null,
   };
 }

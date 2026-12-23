@@ -6,6 +6,7 @@ export class MapInteractionManager {
   private eventBus: EventBus;
   private readonly registeredLayers = new Set<string>();
   private interactionsEnabled: boolean = true;
+  private clickGuard: ((point: maplibregl.Point) => boolean) | null = null;
 
   constructor(map: maplibregl.Map, eventBus: EventBus) {
     this.map = map;
@@ -18,6 +19,12 @@ export class MapInteractionManager {
 
   setInteractionsEnabled(enabled: boolean): void {
     this.interactionsEnabled = enabled;
+  }
+
+  // When the guard says a click is already taken by something else drawn on
+  // top (a photo dot, for example), the click does not open a ski object.
+  setClickGuard(guard: ((point: maplibregl.Point) => boolean) | null): void {
+    this.clickGuard = guard;
   }
 
   private attachListeners() {
@@ -65,6 +72,7 @@ export class MapInteractionManager {
 
   _onClickItemUnthrottled = (e: any) => {
     if (!this.interactionsEnabled) return;
+    if (this.clickGuard?.(e.point)) return;
     this.eventBus.showInfo(e.features[0].properties.id, undefined);
   };
 
