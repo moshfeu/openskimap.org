@@ -1,6 +1,12 @@
 import { PANORAMAX_URL } from "../../Config";
 import { PanoramaxToken } from "./PanoramaxAuth";
-import { PhotoTag, PhotoUpload, PhotoUploader, UploadedPhoto } from "./Photo";
+import {
+  PhotoTag,
+  PhotoUpload,
+  PhotoUploader,
+  UploadStage,
+  UploadedPhoto,
+} from "./Photo";
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_ATTEMPTS = 60;
@@ -30,12 +36,17 @@ export class PanoramaxPhotoUploader implements PhotoUploader {
     this.tag = options.tag;
   }
 
-  async upload(photo: PhotoUpload): Promise<UploadedPhoto> {
+  async upload(
+    photo: PhotoUpload,
+    onStage?: (stage: UploadStage) => void,
+  ): Promise<UploadedPhoto> {
     const token = await this.tokens.getToken();
     const setId = await this.createUploadSet(token, photo.title);
     try {
+      onStage?.("sending");
       const photoId = await this.addFile(token, setId, photo);
       await this.post(token, `/api/upload_sets/${setId}/complete`);
+      onStage?.("processing");
       await this.waitUntilReady(token, setId);
       return { id: photoId };
     } catch (error) {
@@ -149,7 +160,14 @@ export class PanoramaxPhotoUploader implements PhotoUploader {
       body: payload,
     });
     if (!response.ok) {
-      throw new Error(`Panoramax refused the request (${response.status}).`);
+      // The server says why, for example that the terms were not accepted
+      const reason = await response
+        .json()
+        .then((body: { message?: string }) => body.message)
+        .catch(() => undefined);
+      throw new Error(
+        `Panoramax refused the request (${response.status})${reason ? `: ${reason}` : "."}`,
+      );
     }
     return response;
   }

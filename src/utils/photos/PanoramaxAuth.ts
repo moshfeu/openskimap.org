@@ -15,11 +15,11 @@ export class PanoramaxAuth {
   constructor(private readonly baseUrl: string = PANORAMAX_URL) {}
 
   async createToken(description: string): Promise<PanoramaxToken> {
-    const response = await fetch(`${this.baseUrl}/api/auth/tokens/generate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ description }),
-    });
+    const query = new URLSearchParams({ description });
+    const response = await fetch(
+      `${this.baseUrl}/api/auth/tokens/generate?${query}`,
+      { method: "POST" },
+    );
     if (!response.ok) {
       throw new Error(`Panoramax did not give a token (${response.status}).`);
     }
@@ -34,11 +34,29 @@ export class PanoramaxAuth {
     };
   }
 
-  // True when the token is claimed and still works
-  async isSignedIn(token: PanoramaxToken): Promise<boolean> {
+  // The name of the token's user, or null when the token is not claimed or no
+  // longer works. Throws when the server cannot say.
+  async getUserName(token: PanoramaxToken): Promise<string | null> {
     const response = await fetch(`${this.baseUrl}/api/users/me`, {
       headers: { Authorization: `Bearer ${token.secret}` },
     });
-    return response.ok;
+    if (response.status === 401 || response.status === 403) return null;
+    if (!response.ok) {
+      throw new Error(`Panoramax did not answer (${response.status}).`);
+    }
+    return ((await response.json()) as { name: string }).name;
+  }
+
+  async revokeToken(token: PanoramaxToken): Promise<void> {
+    const response = await fetch(
+      `${this.baseUrl}/api/users/me/tokens/${token.id}`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token.secret}` },
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`Panoramax kept the token (${response.status}).`);
+    }
   }
 }

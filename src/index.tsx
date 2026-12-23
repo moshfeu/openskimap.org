@@ -38,6 +38,14 @@ import { APP_PHOTO_TAG } from "./utils/photos/AppPhotoTag";
 import { PanoramaxPhotoSource } from "./utils/photos/PanoramaxPhotoSource";
 import { ProxyPhotoLocationSource } from "./utils/photos/ProxyPhotoLocationSource";
 import { RecordingLine } from "./components/RecordingLine";
+import { AddPhotoDialog } from "./components/AddPhotoDialog";
+import { MapPlacePicker, PlacePicker } from "./components/PlacePicker";
+import { PanoramaxAccount } from "./utils/photos/PanoramaxAccount";
+import { PanoramaxAuth } from "./utils/photos/PanoramaxAuth";
+import { PanoramaxPhotoUploader } from "./utils/photos/PanoramaxPhotoUploader";
+import { PhotoLocation } from "./utils/photos/Photo";
+import { localStoragePhotoTokenStore } from "./utils/photos/PhotoTokenStore";
+import { RecentPhotoLocations } from "./utils/photos/RecentPhotoLocations";
 import "./registerServiceWorker";
 
 // Zoom used when moving to the start of a track
@@ -87,6 +95,20 @@ function initialize() {
   const photoSource = new PanoramaxPhotoSource();
   // Lists of photos show only the ones from this app
   const appPhotoSource = new PanoramaxPhotoSource({ tag: APP_PHOTO_TAG });
+  const photoLocations = new RecentPhotoLocations(
+    PHOTOS_URL ? new ProxyPhotoLocationSource(PHOTOS_URL) : appPhotoSource,
+  );
+  const photoAccount = new PanoramaxAccount(
+    new PanoramaxAuth(),
+    localStoragePhotoTokenStore,
+  );
+  const photoUploader = new PanoramaxPhotoUploader(photoAccount, {
+    tag: APP_PHOTO_TAG,
+  });
+  let placePicker: PlacePicker | null = null;
+  const addPhotoRoot = ReactDOM.createRoot(
+    document.getElementById("add-photo-modal")!,
+  );
   const gpxDropZoneRoot = ReactDOM.createRoot(
     document.getElementById("gpx-drop-zone")!,
   );
@@ -315,16 +337,14 @@ function initialize() {
   // Store map reference for use in update function
   mapInstance = map;
 
-  photoOverlay = new PhotoOverlay(
-    map.getMaplibreMap(),
-    PHOTOS_URL ? new ProxyPhotoLocationSource(PHOTOS_URL) : appPhotoSource,
-    {
-      onSelect: (id) => {
-        // While a track is drawn, a tap on a dot is a track point
-        if (!store._state.isDrawingTrack) store.showPhoto(id);
-      },
+  placePicker = new MapPlacePicker(map.getMaplibreMap());
+
+  photoOverlay = new PhotoOverlay(map.getMaplibreMap(), photoLocations, {
+    onSelect: (id) => {
+      // While a track is drawn, a tap on a dot is a track point
+      if (!store._state.isDrawingTrack) store.showPhoto(id);
     },
-  );
+  });
   // A photo dot on top of a ski object takes the tap
   map.setClickGuard((point) => photoOverlay?.hasPhotoAt(point) ?? false);
   if (store._state.photosEnabled) photoOverlay.show();
@@ -341,6 +361,16 @@ function initialize() {
 
   // Only now: opening a trace that is already saved uses the map at once
   void openTraceFromLink();
+
+  // Shows the new photo: its dot on the map and its card
+  function showUploadedPhoto(photo: PhotoLocation) {
+    photoLocations.add(photo);
+    store.closeAddPhoto();
+    store.setPhotosEnabled(true);
+    photoOverlay?.reload();
+    map.flyTo([photo.longitude, photo.latitude]);
+    store.showPhoto(photo.id);
+  }
 
   function update(state: State, changes: StateChanges) {
     updateURL({
@@ -428,6 +458,22 @@ function initialize() {
             photoSource={photoSource}
           />
         </Themed>,
+      );
+    }
+
+    if (changes.addPhotoOpen !== undefined && placePicker) {
+      addPhotoRoot.render(
+        state.addPhotoOpen && (
+          <Themed>
+            <AddPhotoDialog
+              account={photoAccount}
+              uploader={photoUploader}
+              placePicker={placePicker}
+              onUploaded={showUploadedPhoto}
+              onClose={store.closeAddPhoto}
+            />
+          </Themed>
+        ),
       );
     }
 

@@ -444,6 +444,15 @@ export default class StateReducer implements EventBus {
     this.update({ selectedPhotoId: null });
   };
 
+  // The layers modal makes way, so the map can be seen behind
+  openAddPhoto = () => {
+    this.update({ layersOpen: false, addPhotoOpen: true });
+  };
+
+  closeAddPhoto = () => {
+    this.update({ addPhotoOpen: false });
+  };
+
   setTerrainExaggeration = (exaggeration: number) => {
     this.update({ terrainExaggeration: exaggeration });
   };

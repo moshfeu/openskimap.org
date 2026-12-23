@@ -11,6 +11,8 @@ function leanPWA(): Plugin {
     generateBundle(_options, bundle) {
       const generatedAssets = Object.keys(bundle)
         .filter((fileName) => /\.(?:css|html|ico|js|png|svg)$/.test(fileName))
+        // The HEIC decoder is large and rarely needed: load it only when used
+        .filter((fileName) => !fileName.includes("heic-to"))
         .map((fileName) => `/${fileName}`);
       const precacheURLs = [
         "/",

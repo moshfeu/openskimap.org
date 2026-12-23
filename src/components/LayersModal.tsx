@@ -1,4 +1,5 @@
 import {
+  AddAPhoto as AddPhotoIcon,
   Close as CloseIcon,
   Create as CreateIcon,
   Download as DownloadIcon,
@@ -513,6 +514,16 @@ ${track.coordinates.map(([lon, lat]) => `      <trkpt lat="${lat}" lon="${lon}">
                   </Box>
                 }
               />
+              <Box sx={{ pl: 1, mt: 1 }}>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  startIcon={<AddPhotoIcon />}
+                  onClick={() => props.eventBus.openAddPhoto()}
+                >
+                  Add a photo
+                </Button>
+              </Box>
             </Box>
           </Box>
         </Box>

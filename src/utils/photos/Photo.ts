@@ -56,6 +56,12 @@ export interface UploadedPhoto {
   id: string;
 }
 
+// The file is on its way, or the server is preparing it
+export type UploadStage = "sending" | "processing";
+
 export interface PhotoUploader {
-  upload(photo: PhotoUpload): Promise<UploadedPhoto>;
+  upload(
+    photo: PhotoUpload,
+    onStage?: (stage: UploadStage) => void,
+  ): Promise<UploadedPhoto>;
 }
