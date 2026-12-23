@@ -35,9 +35,9 @@ interface SkiAreaPopupProps {
   width?: number;
 }
 
-export const SkiAreaInfo: React.FunctionComponent<SkiAreaPopupProps> = (
-  props,
-) => {
+export const SkiAreaInfo: React.FunctionComponent<
+  React.PropsWithChildren<SkiAreaPopupProps>
+> = (props) => {
   const properties = props.feature.properties;
   const actions = getActions(properties);
   return (
@@ -72,6 +72,7 @@ export const SkiAreaInfo: React.FunctionComponent<SkiAreaPopupProps> = (
           unitSystem={props.unitSystem}
         />
       )}
+      {props.children}
       <SourceSummary sources={properties.sources} />
       {properties.activities.includes(SkiAreaActivity.Downhill) && (
         <SlopeAspectRose feature={props.feature} />

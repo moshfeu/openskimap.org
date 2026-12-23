@@ -1,6 +1,7 @@
-import { Box, Link, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import * as React from "react";
 import { Photo } from "../utils/photos/Photo";
+import { ExternalLink } from "./ExternalLink";
 
 function formattedDate(capturedAt: string): string | null {
   const date = new Date(capturedAt);
@@ -11,27 +12,6 @@ function formattedDate(capturedAt: string): string | null {
     day: "numeric",
   });
 }
-
-// The links come from another server, so only https addresses become links
-function isWebUrl(url: string | null): url is string {
-  if (!url) return false;
-  try {
-    return new URL(url).protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-const ExternalLink: React.FunctionComponent<
-  React.PropsWithChildren<{ url: string | null }>
-> = ({ url, children }) =>
-  isWebUrl(url) ? (
-    <Link href={url} target="_blank" rel="noopener noreferrer">
-      {children}
-    </Link>
-  ) : (
-    <>{children}</>
-  );
 
 // Shows one photo with who took it, when, and under which licence. It only
 // draws what it is given.

@@ -3,7 +3,7 @@ import * as ReactDOM from "react-dom/client";
 import controlWidth from "./controlWidth";
 import EventBus from "./EventBus";
 import { Info } from "./Info";
-import { SelectedObject } from "./SelectedObject";
+import { FeatureDetails, SelectedObject } from "./SelectedObject";
 import { Themed } from "./Themed";
 import { UnitSystemManager } from "./UnitSystemManager";
 
@@ -14,7 +14,11 @@ export class InfoControl implements maplibregl.IControl {
   _info: SelectedObject;
   _root: ReactDOM.Root | null = null;
 
-  constructor(info: SelectedObject, eventBus: EventBus) {
+  constructor(
+    info: SelectedObject,
+    eventBus: EventBus,
+    private readonly featureDetails?: FeatureDetails,
+  ) {
     this._info = info;
     this._eventBus = eventBus;
     this._container = document.createElement("div");
@@ -66,6 +70,7 @@ export class InfoControl implements maplibregl.IControl {
               width={controlWidth(map)}
               unitSystem={unitSystem}
               map={map}
+              featureDetails={this.featureDetails}
             />
           )}
         />
