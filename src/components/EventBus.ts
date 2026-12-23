@@ -51,4 +51,5 @@ export default interface EventBus {
   hideInfo(): void;
   setTerrainInspectorEnabled(enabled: boolean): void;
   setTerrainExaggeration(exaggeration: number): void;
+  setPhotosEnabled(enabled: boolean): void;
 }

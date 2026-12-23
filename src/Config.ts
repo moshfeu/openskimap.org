@@ -29,3 +29,10 @@ export const OSM_TRACE_URL: string | undefined = import.meta.env
 export const PANORAMAX_URL: string = (
   import.meta.env.VITE_PANORAMAX_URL || "https://panoramax.openstreetmap.fr"
 ).replace(/\/+$/, "");
+
+// Where the map asks for the places of photos, through your own server (see
+// netlify/functions/photos.mjs), for example "/api/photos". It answers with
+// only the id and place of each photo, and caches. Without it, the map asks
+// Panoramax directly, which sends much more data for each photo.
+export const PHOTOS_URL: string | undefined =
+  import.meta.env.VITE_PHOTOS_URL || undefined;

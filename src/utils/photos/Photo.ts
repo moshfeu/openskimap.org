@@ -2,10 +2,14 @@
 // the photos come from, so another source can be added without changing the
 // code that shows them.
 
-export interface Photo {
+// Where a photo is. This is all the map needs to draw it.
+export interface PhotoLocation {
   id: string;
   longitude: number;
   latitude: number;
+}
+
+export interface Photo extends PhotoLocation {
   // ISO 8601 time the photo was taken, with the time zone offset when known
   capturedAt: string;
   author: string | null;
@@ -27,6 +31,10 @@ export type BoundingBox = [number, number, number, number];
 export interface PhotoTag {
   key: string;
   value: string;
+}
+
+export interface PhotoLocationSource {
+  searchLocations(bbox: BoundingBox, limit?: number): Promise<PhotoLocation[]>;
 }
 
 export interface PhotoSource {

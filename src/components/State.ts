@@ -39,6 +39,7 @@ export default interface State {
   drawingTrackCoordinates: [number, number][];
   terrainInspectorEnabled: boolean;
   terrainExaggeration: number;
+  photosEnabled: boolean;
 }
 
 export interface StateChanges {
@@ -71,6 +72,7 @@ export interface StateChanges {
   drawingTrackCoordinates?: [number, number][];
   terrainInspectorEnabled?: boolean;
   terrainExaggeration?: number;
+  photosEnabled?: boolean;
   fallbackCamera?: CameraTarget | null;
 }
 
@@ -162,5 +164,6 @@ export function getInitialState(): State {
       localStorage.getItem("terrainInspectorEnabled") === "true",
     terrainExaggeration:
       parseFloat(localStorage.getItem("terrainExaggeration") || "1") || 1,
+    photosEnabled: localStorage.getItem("photosEnabled") === "true",
   };
 }

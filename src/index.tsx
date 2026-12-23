@@ -30,6 +30,11 @@ import { TrackRecorder } from "./utils/TrackRecorder";
 import { finishOsmLogin } from "./utils/OsmAuth";
 import { loadOsmTrace, traceIdFromPath, traceTrackId } from "./utils/OsmTrace";
 import { RecordingControls } from "./components/RecordingControls";
+import { PhotoOverlay } from "./components/PhotoOverlay";
+import { PHOTOS_URL } from "./Config";
+import { APP_PHOTO_TAG } from "./utils/photos/AppPhotoTag";
+import { PanoramaxPhotoSource } from "./utils/photos/PanoramaxPhotoSource";
+import { ProxyPhotoLocationSource } from "./utils/photos/ProxyPhotoLocationSource";
 import { RecordingLine } from "./components/RecordingLine";
 import "./registerServiceWorker";
 
@@ -72,6 +77,7 @@ function initialize() {
   );
   const recorder = new TrackRecorder();
   let recordingLine: RecordingLine | null = null;
+  let photoOverlay: PhotoOverlay | null = null;
   const gpxDropZoneRoot = ReactDOM.createRoot(
     document.getElementById("gpx-drop-zone")!,
   );
@@ -288,6 +294,14 @@ function initialize() {
   // Store map reference for use in update function
   mapInstance = map;
 
+  photoOverlay = new PhotoOverlay(
+    map.getMaplibreMap(),
+    PHOTOS_URL
+      ? new ProxyPhotoLocationSource(PHOTOS_URL)
+      : new PanoramaxPhotoSource({ tag: APP_PHOTO_TAG }),
+  );
+  if (store._state.photosEnabled) photoOverlay.show();
+
   // Live line of the recording
   recordingLine = new RecordingLine(map.getMaplibreMap());
   recorder.subscribe(() => {
@@ -446,8 +460,15 @@ function initialize() {
       map.setTerrainExaggeration(state.terrainExaggeration);
     }
 
+    if (changes.photosEnabled !== undefined) {
+      localStorage.setItem("photosEnabled", String(state.photosEnabled));
+      if (state.photosEnabled) photoOverlay?.show();
+      else photoOverlay?.hide();
+    }
+
     if (
       changes.layersOpen !== undefined ||
+      changes.photosEnabled !== undefined ||
       changes.mapStyle !== undefined ||
       changes.mapStyleOverlay !== undefined ||
       changes.snowcast !== undefined ||
@@ -464,6 +485,7 @@ function initialize() {
             currentMapStyle={state.mapStyle}
             currentMapStyleOverlay={state.mapStyleOverlay}
             snowcast={state.snowcast}
+            photosEnabled={state.photosEnabled}
             tracks={state.tracks}
             sunExposureDate={state.sunExposureDate}
             mapFilters={state.mapFilters}
