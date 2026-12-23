@@ -305,7 +305,12 @@ function initialize() {
     PHOTOS_URL
       ? new ProxyPhotoLocationSource(PHOTOS_URL)
       : new PanoramaxPhotoSource({ tag: APP_PHOTO_TAG }),
-    { onSelect: (id) => store.showPhoto(id) },
+    {
+      onSelect: (id) => {
+        // While a track is drawn, a tap on a dot is a track point
+        if (!store._state.isDrawingTrack) store.showPhoto(id);
+      },
+    },
   );
   // A photo dot on top of a ski object takes the tap
   map.setClickGuard((point) => photoOverlay?.hasPhotoAt(point) ?? false);

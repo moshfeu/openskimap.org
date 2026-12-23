@@ -12,14 +12,25 @@ export const PhotoCardModal: React.FunctionComponent<{
   photoSource: PhotoSource;
   eventBus: EventBus;
 }> = ({ photoId, photoSource, eventBus }) => {
-  const load = usePhoto(photoSource, photoId);
+  // Keep showing the last photo while the dialog fades out
+  const shownId = React.useRef(photoId);
+  if (photoId !== null) shownId.current = photoId;
+  const load = usePhoto(photoSource, shownId.current);
   const close = () => eventBus.hidePhoto();
 
   return (
-    <Dialog open={photoId !== null} onClose={close} maxWidth="sm" fullWidth>
+    <Dialog
+      open={photoId !== null}
+      onClose={close}
+      maxWidth="sm"
+      fullWidth
+      aria-labelledby="photo-card-title"
+    >
       <Box sx={{ p: 2 }}>
         <ModalHeader onClose={close}>
-          <Typography variant="h6">Photo</Typography>
+          <Typography variant="h6" id="photo-card-title">
+            Photo
+          </Typography>
         </ModalHeader>
         {load.status === "loaded" ? (
           <PhotoCard photo={load.photo} />

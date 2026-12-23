@@ -7,31 +7,35 @@ export type PhotoLoad =
   | { status: "loaded"; photo: Photo }
   | { status: "failed" };
 
+type Result = { status: "loaded"; photo: Photo } | { status: "failed" };
+
 // Loads one photo from the source, and starts again when the id changes.
-// An answer for an older id is ignored.
+// An answer for an older id is ignored, and is never shown for a newer one.
 export function usePhoto(source: PhotoSource, id: string | null): PhotoLoad {
-  const [load, setLoad] = useState<PhotoLoad>({ status: "idle" });
+  const [result, setResult] = useState<{ id: string; result: Result } | null>(
+    null,
+  );
 
   useEffect(() => {
-    if (id === null) {
-      setLoad({ status: "idle" });
-      return;
-    }
+    if (id === null) return;
     let current = true;
-    setLoad({ status: "loading" });
     source
       .get(id)
       .then((photo) => {
         if (!current) return;
-        setLoad(photo ? { status: "loaded", photo } : { status: "failed" });
+        setResult({
+          id,
+          result: photo ? { status: "loaded", photo } : { status: "failed" },
+        });
       })
       .catch(() => {
-        if (current) setLoad({ status: "failed" });
+        if (current) setResult({ id, result: { status: "failed" } });
       });
     return () => {
       current = false;
     };
   }, [source, id]);
 
-  return load;
+  if (id === null) return { status: "idle" };
+  return result?.id === id ? result.result : { status: "loading" };
 }
