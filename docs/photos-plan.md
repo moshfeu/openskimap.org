@@ -74,8 +74,7 @@ Mapillary was not looked at closely: a browser upload from our site was not conf
 
 **Before switching**
 
-1. Write to `info@multimodall.com`: may a ski map app upload photos of lifts and slopes from any country, and can anyone register?
-2. Sign up, then upload, tag, search and delete one test photo from the app (token claim included).
+1. Sign up (this shows whether anyone can register), then upload, tag, search and delete one test photo from the app (token claim included).
 
 **The switch**
 
@@ -120,7 +119,6 @@ Small steps, each can be released alone. Each step is one pull request.
 - Photos are CC BY-SA 4.0. Show the author and the licence on each photo. Metadata and tags are Licence Ouverte 2.0 and CC BY 4.0, so the function may cache them. It sends metadata and links only, never copies of the pictures.
 - The uploader is responsible for what they upload, and the app should say so before uploading. Panoramax blurs faces and plates automatically.
 - No rate limits are written down, and the service can change "without notice". Cache and ask for little.
-- To do before a wider release: write to `panoramax@panoramax.fr` to say that the app adds its own tag and caches the lists.
 
 ## Open questions
 
