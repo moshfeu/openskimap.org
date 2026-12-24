@@ -61,14 +61,14 @@ Checked on 2026-12-24 from each server's configuration and terms. No account was
 - Terms allow uploads by "any software connected to the API".
 - Risks: one person runs it, with no promise of uptime. The sign-in is its own account (name, email, password), not OSM, and the terms say registration "may be restricted".
 
-| Other option | Good | Problem |
-| --- | --- | --- |
-| `osm-lens.vee.network` (backup) | Worldwide, sign in with OSM | One person, new (terms of October 2026), licence is CC BY 4.0, so the app's licence text must change |
-| `panoramax.basi.re` | Worldwide welcome, sign in with OSM | Terms describe photos "taken from public roads" |
-| `panoramax.mapcomplete.org` | "Anywhere you like" | Registration closed |
-| Our own Panoramax server | Our rules | A server to pay for and run |
-| Wikimedia Commons | Large and stable | Not Panoramax: new uploader and reader. Only photos in its scope. Upload from our site not checked |
-| Own storage (for example Cloudflare R2, 10 GB free) | Full control | We must do blurring, moderation, deletion requests and sign-in |
+| Other option                                        | Good                                | Problem                                                                                              |
+| --------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `osm-lens.vee.network` (backup)                     | Worldwide, sign in with OSM         | One person, new (terms of October 2026), licence is CC BY 4.0, so the app's licence text must change |
+| `panoramax.basi.re`                                 | Worldwide welcome, sign in with OSM | Terms describe photos "taken from public roads"                                                      |
+| `panoramax.mapcomplete.org`                         | "Anywhere you like"                 | Registration closed                                                                                  |
+| Our own Panoramax server                            | Our rules                           | A server to pay for and run                                                                          |
+| Wikimedia Commons                                   | Large and stable                    | Not Panoramax: new uploader and reader. Only photos in its scope. Upload from our site not checked   |
+| Own storage (for example Cloudflare R2, 10 GB free) | Full control                        | We must do blurring, moderation, deletion requests and sign-in                                       |
 
 Mapillary was not looked at closely: a browser upload from our site was not confirmed.
 
