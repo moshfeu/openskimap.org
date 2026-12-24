@@ -8,7 +8,7 @@ const CHECK_INTERVAL_MS = 4000;
 export function usePhotoAccount(account: PhotoAccount) {
   const [status, setStatus] = useState<PhotoAccountStatus | null>(null);
   const [failed, setFailed] = useState(false);
-  // Changes to start over, after signing out
+  // Changes to start over
   const [round, setRound] = useState(0);
 
   useEffect(() => {
@@ -35,11 +35,17 @@ export function usePhotoAccount(account: PhotoAccount) {
     };
   }, [account, round]);
 
+  // Asks again, for when the sign-in may have stopped working
+  const recheck = useCallback(() => {
+    setStatus(null);
+    setRound((value) => value + 1);
+  }, []);
+
   const signOut = useCallback(async () => {
     setStatus(null);
     await account.signOut();
-    setRound((value) => value + 1);
-  }, [account]);
+    recheck();
+  }, [account, recheck]);
 
-  return { status, failed, signOut };
+  return { status, failed, signOut, recheck };
 }

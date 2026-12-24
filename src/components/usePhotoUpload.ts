@@ -1,8 +1,10 @@
 import { useCallback, useState } from "react";
 import {
   PhotoLocation,
+  PhotoSignInError,
   PhotoUploader,
   UploadStage,
+  UploadedPhoto,
 } from "../utils/photos/Photo";
 import { PhotoDraft } from "./usePhotoDraft";
 
@@ -10,7 +12,8 @@ const TITLE = "OpenSkiMap photo";
 
 export function usePhotoUpload(
   uploader: PhotoUploader,
-  onUploaded: (photo: PhotoLocation) => void,
+  onUploaded: (photo: PhotoLocation & UploadedPhoto) => void,
+  onSignInLost: () => void,
 ) {
   const [stage, setStage] = useState<UploadStage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +24,7 @@ export function usePhotoUpload(
       setError(null);
       setStage("sending");
       try {
-        const { id } = await uploader.upload(
+        const uploaded = await uploader.upload(
           {
             file: jpeg.blob,
             fileName: jpeg.fileName,
@@ -33,15 +36,18 @@ export function usePhotoUpload(
           },
           setStage,
         );
-        onUploaded({ id, ...location });
+        onUploaded({ ...uploaded, ...location });
       } catch (e) {
         setError(e instanceof Error ? e.message : "Upload failed.");
+        if (e instanceof PhotoSignInError) onSignInLost();
       } finally {
         setStage(null);
       }
     },
-    [uploader, onUploaded],
+    [uploader, onUploaded, onSignInLost],
   );
 
-  return { stage, error, upload };
+  const clearError = useCallback(() => setError(null), []);
+
+  return { stage, error, upload, clearError };
 }

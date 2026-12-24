@@ -43,7 +43,7 @@ import { MapPlacePicker, PlacePicker } from "./components/PlacePicker";
 import { PanoramaxAccount } from "./utils/photos/PanoramaxAccount";
 import { PanoramaxAuth } from "./utils/photos/PanoramaxAuth";
 import { PanoramaxPhotoUploader } from "./utils/photos/PanoramaxPhotoUploader";
-import { PhotoLocation } from "./utils/photos/Photo";
+import { PhotoLocation, UploadedPhoto } from "./utils/photos/Photo";
 import { localStoragePhotoTokenStore } from "./utils/photos/PhotoTokenStore";
 import { RecentPhotoLocations } from "./utils/photos/RecentPhotoLocations";
 import "./registerServiceWorker";
@@ -363,9 +363,15 @@ function initialize() {
   void openTraceFromLink();
 
   // Shows the new photo: its dot on the map and its card
-  function showUploadedPhoto(photo: PhotoLocation) {
-    photoLocations.add(photo);
+  function showUploadedPhoto(photo: PhotoLocation & UploadedPhoto) {
     store.closeAddPhoto();
+    if (!photo.ready) {
+      alert(
+        "Your photo was uploaded. Panoramax is still preparing it, so it will show on the map later.",
+      );
+      return;
+    }
+    photoLocations.add(photo);
     store.setPhotosEnabled(true);
     photoOverlay?.reload();
     map.flyTo([photo.longitude, photo.latitude]);

@@ -1,5 +1,9 @@
 import { Alert, Box, Button, TextField, Typography } from "@mui/material";
 import * as React from "react";
+import {
+  EARLIEST_CAPTURE_TIME,
+  isPlausibleCaptureTime,
+} from "../utils/photos/isPlausibleCaptureTime";
 import { PhotoDraft } from "./usePhotoDraft";
 
 // The value of a datetime-local input, in the time zone of this device
@@ -47,14 +51,25 @@ export const PhotoDraftDetails: React.FunctionComponent<{
         type="datetime-local"
         size="small"
         label="When was it taken?"
-        helperText="The file has no capture time."
+        error={!isPlausibleCaptureTime(draft.capturedAt)}
+        helperText={
+          isPlausibleCaptureTime(draft.capturedAt)
+            ? "The file has no capture time."
+            : "Choose a past date, from 2000 on."
+        }
         disabled={disabled}
         value={inputValue(draft.capturedAt)}
         onChange={(event) => {
           const date = new Date(event.target.value);
           if (!Number.isNaN(date.getTime())) onChangeTime(date);
         }}
-        slotProps={{ inputLabel: { shrink: true } }}
+        slotProps={{
+          inputLabel: { shrink: true },
+          htmlInput: {
+            min: inputValue(EARLIEST_CAPTURE_TIME),
+            max: inputValue(new Date()),
+          },
+        }}
       />
     )}
   </Box>

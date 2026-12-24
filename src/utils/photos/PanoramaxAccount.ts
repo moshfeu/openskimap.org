@@ -36,8 +36,9 @@ export class PanoramaxAccount implements PhotoAccount, TokenProvider {
   async signOut(): Promise<void> {
     const token = this.store.load();
     this.store.clear();
-    // Signing out of this browser works even when the server cannot be told
-    if (token?.claimed) await this.auth.revokeToken(token).catch(() => {});
+    // Always tried: the user may have claimed the token since the last check.
+    // Signing out of this browser works even when the server cannot be told.
+    if (token) await this.auth.revokeToken(token).catch(() => {});
   }
 
   private async newToken(): Promise<SavedPhotoToken> {

@@ -14,7 +14,9 @@ import {
   PhotoLocation,
   PhotoUploader,
   UploadStage,
+  UploadedPhoto,
 } from "../utils/photos/Photo";
+import { isPlausibleCaptureTime } from "../utils/photos/isPlausibleCaptureTime";
 import { PhotoAccount } from "../utils/photos/PhotoAccount";
 import { PhotoDraftDetails } from "./PhotoDraftDetails";
 import { PhotoSignIn } from "./PhotoSignIn";
@@ -33,7 +35,7 @@ export interface AddPhotoDialogProps {
   account: PhotoAccount;
   uploader: PhotoUploader;
   placePicker: PlacePicker;
-  onUploaded: (photo: PhotoLocation) => void;
+  onUploaded: (photo: PhotoLocation & UploadedPhoto) => void;
   onClose: () => void;
 }
 
@@ -45,19 +47,22 @@ export const AddPhotoDialog: React.FunctionComponent<AddPhotoDialogProps> = ({
   onUploaded,
   onClose,
 }) => {
-  const { status, failed, signOut } = usePhotoAccount(account);
+  const { status, failed, signOut, recheck } = usePhotoAccount(account);
   const { draft, reading, error, choose, change } = usePhotoDraft();
   const {
     stage,
     error: uploadError,
     upload,
-  } = usePhotoUpload(uploader, onUploaded);
+    clearError,
+  } = usePhotoUpload(uploader, onUploaded, recheck);
   const [picking, setPicking] = React.useState(false);
+  // Whether the map is close enough to place the photo
+  const [precise, setPrecise] = React.useState(false);
   const busy = stage !== null;
 
   React.useEffect(() => {
     if (!picking) return;
-    placePicker.start(draft?.location ?? null);
+    placePicker.start(draft?.location ?? null, setPrecise);
     return () => placePicker.stop();
     // The pin starts at the place known when picking began
   }, [picking, placePicker]);
@@ -65,6 +70,7 @@ export const AddPhotoDialog: React.FunctionComponent<AddPhotoDialogProps> = ({
   if (picking) {
     return (
       <PlacePickerBar
+        precise={precise}
         onCancel={() => setPicking(false)}
         onConfirm={() => {
           change({ location: placePicker.current() });
@@ -88,7 +94,10 @@ export const AddPhotoDialog: React.FunctionComponent<AddPhotoDialogProps> = ({
               hidden
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file) void choose(file);
+                if (file) {
+                  clearError();
+                  void choose(file);
+                }
                 event.target.value = "";
               }}
             />
@@ -129,7 +138,12 @@ export const AddPhotoDialog: React.FunctionComponent<AddPhotoDialogProps> = ({
         </Button>
         <Button
           variant="contained"
-          disabled={busy || !draft?.location || !status?.signedIn}
+          disabled={
+            busy ||
+            !draft?.location ||
+            !status?.signedIn ||
+            !(draft.timeFromFile || isPlausibleCaptureTime(draft.capturedAt))
+          }
           onClick={() => draft && upload(draft)}
         >
           Upload

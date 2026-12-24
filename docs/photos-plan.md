@@ -53,6 +53,8 @@ Small steps, each can be released alone. Each step is one pull request.
 5. **Upload.** A "Add a photo" action: pick the file, read the location, or pick the place on the map. Convert HEIC to JPEG. Sign in through the claim link. Show progress, then the new photo. Store the token in local storage. Add a "Sign out" button. Done:
    - The button is in the layers modal. Without a location in the file, or to correct it, the user moves the map under a pin.
    - HEIC is read by the browser where it can (Safari), otherwise by a decoder (`heic-to`, LGPL-3.0, about 800 KB compressed) that loads only then and is not stored for offline use. The location is read from the original file first (`exifr`).
+   - A HEIC above 16 megapixels is made smaller, so iPhones can draw it. `exifr` is patched (`.yarn/patches`) to accept HEIC files with a long header.
+   - Once the whole photo was sent, a lost connection does not delete it. Only a picture Panoramax refuses is removed.
    - After the upload the dot shows at once, although the cached list does not have it yet.
 6. **Docs.** Update `PERSONAL_FORK.md` and this wiki.
 

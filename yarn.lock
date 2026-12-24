@@ -1345,10 +1345,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"exifr@npm:^7.1.3":
+"exifr@npm:7.1.3":
   version: 7.1.3
   resolution: "exifr@npm:7.1.3"
   checksum: 10/c2f35d7aa317e7957f1a6aec035fd95beb6880547850234528b972c3449d16abc905a837a89390c9b681355dd24ca825043b14a648e3c6ade13c2c7a29ffbbf4
+  languageName: node
+  linkType: hard
+
+"exifr@patch:exifr@npm%3A7.1.3#~/.yarn/patches/exifr-npm-7.1.3-e3f1c7a57d.patch":
+  version: 7.1.3
+  resolution: "exifr@patch:exifr@npm%3A7.1.3#~/.yarn/patches/exifr-npm-7.1.3-e3f1c7a57d.patch::version=7.1.3&hash=f55b64"
+  checksum: 10/f3050d75555ceb0702078cc19cc9b52cba505f9e7abbf98238120341835082b1fed2b419fd3f7f4874a57bea6366210e415fbf90dac9dbdffd942b4b0f499f73
   languageName: node
   linkType: hard
 
@@ -1832,7 +1839,7 @@ __metadata:
     "@types/throttle-debounce": "npm:^5.0.2"
     "@vitejs/plugin-react": "npm:^6.3.1"
     chart.js: "npm:^4.6.3"
-    exifr: "npm:^7.1.3"
+    exifr: "patch:exifr@npm%3A7.1.3#~/.yarn/patches/exifr-npm-7.1.3-e3f1c7a57d.patch"
     heic-to: "npm:^1.6.7"
     maplibre-contour: "npm:^0.2.0"
     maplibre-gl: "npm:^6.21.0"
