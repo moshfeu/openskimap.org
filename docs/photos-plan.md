@@ -1,5 +1,26 @@
 # Plan: Photos on the map (Panoramax)
 
+> [!CAUTION]
+>
+> # FIX THIS BEFORE ANYTHING ELSE: where photos are uploaded
+>
+> Uploads go to the OpenStreetMap France server, which takes photos
+> "preferably in France but allowed for Worldwide test" (its
+> `/api/configuration`, read 2026-12-24). Ski areas outside France are only
+> allowed as a test, so this app cannot rely on it.
+>
+> **We must find an alternative.** Do it in its own pull request, before any
+> other photo work (step 6, new features, a wider release).
+>
+> Checked so far (2026-12-24):
+>
+> - `panoramax.ign.fr`: France only, so not an option.
+> - `panoramax.mapcomplete.org`: says "Anywhere you like", but reports
+>   registration as closed. Not checked: who can sign in, and whether its
+>   terms allow uploads from this app.
+>
+> Also plan what happens to photos already uploaded: they stay on OSM France.
+
 Status: plan, nothing built yet. Written 2026-12-20.
 
 ## What we checked (2026-12-20)
@@ -50,7 +71,12 @@ Small steps, each can be released alone. Each step is one pull request.
    - Lift: the photos within 150 m of its stations, nearest first. The ends of its line count as stations too.
    - Ski area: its data is one point, so 150 m would find nothing. The card shows the newest photos inside the area the map shows when the ski area is selected. This is a rough rectangle and can include photos just outside the resort.
    - The cards ask Panoramax directly, once for each selected lift or ski area, also when the photo layer is off.
-5. **Upload.** A "Add a photo" action: pick the file, read the location, or pick the place on the map. Convert HEIC to JPEG. Sign in through the claim link. Show progress, then the new photo. Store the token in local storage. Add a "Sign out" button.
+5. **Upload.** A "Add a photo" action: pick the file, read the location, or pick the place on the map. Convert HEIC to JPEG. Sign in through the claim link. Show progress, then the new photo. Store the token in local storage. Add a "Sign out" button. Done:
+   - The button is in the layers modal. Without a location in the file, or to correct it, the user moves the map under a pin.
+   - HEIC is read by the browser where it can (Safari), otherwise by a decoder (`heic-to`, LGPL-3.0, about 800 KB compressed) that loads only then and is not stored for offline use. The location is read from the original file first (`exifr`).
+   - A HEIC above 16 megapixels is made smaller, so iPhones can draw it. `exifr` is patched (`.yarn/patches`) to accept HEIC files with a long header.
+   - Once the whole photo was sent, a lost connection does not delete it. Only a picture Panoramax refuses is removed.
+   - After the upload the dot shows at once, although the cached list does not have it yet.
 6. **Docs.** Update `PERSONAL_FORK.md` and this wiki.
 
 ## Design rules

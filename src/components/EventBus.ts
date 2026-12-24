@@ -54,4 +54,6 @@ export default interface EventBus {
   setPhotosEnabled(enabled: boolean): void;
   showPhoto(id: string): void;
   hidePhoto(): void;
+  openAddPhoto(): void;
+  closeAddPhoto(): void;
 }

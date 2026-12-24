@@ -80,6 +80,11 @@ export class PhotoOverlay {
     this.refresh();
   }
 
+  // Asks the source again, for example after a photo was added to it
+  reload(): void {
+    this.refresh();
+  }
+
   hide(): void {
     this.visible = false;
     // Only the waiting call is dropped; later moves must still refresh

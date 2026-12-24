@@ -54,8 +54,19 @@ export interface PhotoUpload {
 
 export interface UploadedPhoto {
   id: string;
+  // False when the server has the photo but is not done preparing it
+  ready: boolean;
 }
 
+// The server no longer accepts the user's sign-in
+export class PhotoSignInError extends Error {}
+
+// The file is on its way, or the server is preparing it
+export type UploadStage = "sending" | "processing";
+
 export interface PhotoUploader {
-  upload(photo: PhotoUpload): Promise<UploadedPhoto>;
+  upload(
+    photo: PhotoUpload,
+    onStage?: (stage: UploadStage) => void,
+  ): Promise<UploadedPhoto>;
 }
