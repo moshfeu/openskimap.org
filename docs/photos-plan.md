@@ -12,14 +12,8 @@
 > **We must find an alternative.** Do it in its own pull request, before any
 > other photo work (step 6, new features, a wider release).
 >
-> Checked so far (2026-12-24):
->
-> - `panoramax.ign.fr`: France only, so not an option.
-> - `panoramax.mapcomplete.org`: says "Anywhere you like", but reports
->   registration as closed. Not checked: who can sign in, and whether its
->   terms allow uploads from this app.
->
-> Also plan what happens to photos already uploaded: they stay on OSM France.
+> Options were compared on 2026-12-24, see [Where to upload](#where-to-upload).
+> Nothing is switched yet.
 
 Status: plan, nothing built yet. Written 2026-12-20.
 
@@ -55,6 +49,40 @@ Tested against the OSM-FR instance, `https://panoramax.openstreetmap.fr`, and th
 - The photo needs a location. Photos shared through chat or cloud apps often lose their EXIF GPS. Our upload must read the original file from a file picker, and offer "pick the place on the map" when there is no GPS. The API's `override_*` fields make that possible.
 - HEIC from iPhones is not shown by browsers. Convert to JPEG in the browser before upload.
 - Not checked: face and plate blurring quality, and whether our app can sign the user in without a long detour.
+
+## Where to upload
+
+Checked on 2026-12-24 from each server's configuration and terms. No account was made and nothing was uploaded.
+
+**Recommended: `panoramax.multimodall.com`, after the checks below.**
+
+- Its configuration says "Worldwide contributions are welcome" and registration is open.
+- Same Panoramax API, photos are CC BY-SA 4.0, faces and plates are blurred, hosted in Germany. Our site is allowed by CORS (checked on `/api/upload_sets`).
+- Terms allow uploads by "any software connected to the API".
+- Risks: one person runs it, with no promise of uptime. The sign-in is its own account (name, email, password), not OSM, and the terms say registration "may be restricted".
+
+| Other option | Good | Problem |
+| --- | --- | --- |
+| `osm-lens.vee.network` (backup) | Worldwide, sign in with OSM | One person, new (terms of October 2026), licence is CC BY 4.0, so the app's licence text must change |
+| `panoramax.basi.re` | Worldwide welcome, sign in with OSM | Terms describe photos "taken from public roads" |
+| `panoramax.mapcomplete.org` | "Anywhere you like" | Registration closed |
+| Our own Panoramax server | Our rules | A server to pay for and run |
+| Wikimedia Commons | Large and stable | Not Panoramax: new uploader and reader. Only photos in its scope. Upload from our site not checked |
+| Own storage (for example Cloudflare R2, 10 GB free) | Full control | We must do blurring, moderation, deletion requests and sign-in |
+
+Mapillary was not looked at closely: a browser upload from our site was not confirmed.
+
+**Before switching**
+
+1. Write to `info@multimodall.com`: may a ski map app upload photos of lifts and slopes from any country, and can anyone register?
+2. Sign up, then upload, tag, search and delete one test photo from the app (token claim included).
+
+**The switch**
+
+- Read from the catalog `https://api.panoramax.xyz`, upload to the new server. The catalog covers all servers, so photos already on OSM France stay on the map. The tag search there finds our test photo. Not checked: how long a new photo takes to appear in it.
+- This needs two settings instead of one (`VITE_PANORAMAX_URL` is now used for both), also for `netlify/functions/photos.mjs`.
+- Tokens saved for OSM France must not be sent to the new server: the user signs in again.
+- Update the "Terms of use" section below.
 
 ## Plan
 
