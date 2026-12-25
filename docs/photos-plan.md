@@ -1,26 +1,5 @@
 # Plan: Photos on the map (Panoramax)
 
-> [!CAUTION]
->
-> # FIX THIS BEFORE ANYTHING ELSE: where photos are uploaded
->
-> Uploads go to the OpenStreetMap France server, which takes photos
-> "preferably in France but allowed for Worldwide test" (its
-> `/api/configuration`, read 2026-12-24). Ski areas outside France are only
-> allowed as a test, so this app cannot rely on it.
->
-> **We must find an alternative.** Do it in its own pull request, before any
-> other photo work (step 6, new features, a wider release).
->
-> Checked so far (2026-12-24):
->
-> - `panoramax.ign.fr`: France only, so not an option.
-> - `panoramax.mapcomplete.org`: says "Anywhere you like", but reports
->   registration as closed. Not checked: who can sign in, and whether its
->   terms allow uploads from this app.
->
-> Also plan what happens to photos already uploaded: they stay on OSM France.
-
 Status: plan, nothing built yet. Written 2026-12-20.
 
 ## What we checked (2026-12-20)
@@ -92,7 +71,8 @@ Small steps, each can be released alone. Each step is one pull request.
 - Photos are CC BY-SA 4.0. Show the author and the licence on each photo. Metadata and tags are Licence Ouverte 2.0 and CC BY 4.0, so the function may cache them. It sends metadata and links only, never copies of the pictures.
 - The uploader is responsible for what they upload, and the app should say so before uploading. Panoramax blurs faces and plates automatically.
 - No rate limits are written down, and the service can change "without notice". Cache and ask for little.
-- To do before a wider release: write to `panoramax@panoramax.fr` to say that the app adds its own tag and caches the lists.
+- Uploads stay on OSM-FR. Its `/api/configuration` says photos are "preferably in France but allowed for Worldwide test", so there is no promise for other countries. It does hold photos from outside France, for example from Israel (checked 2026-12-25).
+- Fallback if OSM-FR limits this: `panoramax.multimodall.com` says worldwide contributions are welcome and registration is open (checked 2026-12-24, no upload tested).
 
 ## Open questions
 
