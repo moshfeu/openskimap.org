@@ -1,6 +1,6 @@
 # Plan: Photos on the map (Panoramax)
 
-Status: plan, nothing built yet. Written 2026-12-20.
+Status: built. Written 2026-12-20, finished 2026-12-25.
 
 ## What we checked (2026-12-20)
 
@@ -56,7 +56,7 @@ Small steps, each can be released alone. Each step is one pull request.
    - A HEIC above 16 megapixels is made smaller, so iPhones can draw it. `exifr` is patched (`.yarn/patches`) to accept HEIC files with a long header.
    - Once the whole photo was sent, a lost connection does not delete it. Only a picture Panoramax refuses is removed.
    - After the upload the dot shows at once, although the cached list does not have it yet.
-6. **Docs.** Update `PERSONAL_FORK.md` and this wiki.
+6. **Docs.** Update `PERSONAL_FORK.md` and this wiki. Done: `PERSONAL_FORK.md` and `docs/backlog.md`, the copy of the wiki Backlog page.
 
 ## Design rules
 

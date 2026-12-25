@@ -4,10 +4,6 @@ Feature tracking for this fork (issues are turned off on forks). Tick a box when
 
 ## Ideas, not started
 
-- [ ] **Photos on stations or free on the map** (to show how places really look). **In progress: Panoramax checked on 2026-12-20, plan in `docs/photos-plan.md`.** Findings:
-  - A GitHub repo is not a good store for photos from users (size limits, and photos from many people).
-  - [Panoramax](https://wiki.openstreetmap.org/wiki/Panoramax) works for both showing and uploading. Details and test results are in `docs/photos-plan.md`.
-  - Not checked yet: Wikimedia Commons (free, geotagged photos, but with a scope rule) and a Netlify Blobs store of our own. Only needed if Panoramax turns out not to fit.
 - [ ] **OSM public GPS traces as a map overlay.** Check first that a usable tile source exists (`gps.tile.openstreetmap.org` is unverified).
 - [ ] **"My OpenStreetMap uploads" should show only traces made with this app.** Today it lists all of the user's OSM traces, also from other apps. Filter by label (OSM tag): every upload from this app already has the tags `skiing` and `openskimap`, and OSM returns the tags in the list, so older uploads from this app are covered. Traces made before the tags (if any) would be hidden. Maybe add a switch "Show all my traces".
 - [ ] **"Navigate" button to the resort entry** (main cable car, or the ski-in / ski-out point): opens Google Maps or Waze with the car or walking route. Possible with no new data: the lift stations are already in the run and lift data. Google Maps takes a link like `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lng>&travelmode=driving` (or `walking`). Waze takes `https://waze.com/ul?ll=<lat>,<lng>&navigate=yes` and has no walking mode. Not tested yet. Needs a choice of which stations count as an entry.
@@ -48,3 +44,4 @@ Feature tracking for this fork (issues are turned off on forks). Tick a box when
 - [x] List my OSM uploads in the layers modal
 - [x] Deploy from GitHub `master` through Netlify
 - [x] Own run and lift tiles, rebuildable on GitHub
+- [x] Photos on the map and in lift and ski area cards, with upload from the app (Panoramax, 2026-12-25). See `PERSONAL_FORK.md`.
