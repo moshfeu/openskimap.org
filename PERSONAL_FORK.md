@@ -33,6 +33,18 @@ To make them again (for example for a new area), run the workflow on GitHub:
 
 The tiles are a snapshot of OpenStreetMap data (ODbL).
 
+## Photos
+
+- Photos are stored on the OpenStreetMap France
+  [Panoramax](https://panoramax.openstreetmap.fr) server, not on this site.
+  They are public, under CC BY-SA 4.0. Uploading needs a sign-in there.
+- The function at `/api/photos` sends the map only the id and place of each
+  photo from this app, and lets the answer be cached for 5 minutes.
+- To use another Panoramax server, set both `VITE_PANORAMAX_URL` (the app) and
+  `PANORAMAX_URL` (the function) to it in Netlify. Photos on the old server
+  then stop showing in the app.
+- Why this server, and the fallback: `docs/photos-plan.md`.
+
 ## Other settings
 
 - Signing in with OpenStreetMap uses the OAuth app registered for
